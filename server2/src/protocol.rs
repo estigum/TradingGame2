@@ -176,6 +176,8 @@ pub enum ServerMessage {
     },
     /// P&L equity curve for the session.
     PnlHistory { points: Vec<PnlPoint> },
+    /// The user's game data was wiped; the client should start fresh.
+    ResetDone { message: String },
     /// A summary of a completed session.
     SessionResult {
         session_id: String,

@@ -467,4 +467,55 @@ impl Db {
             .await?;
         Ok(())
     }
+
+    // ----- user reset ------------------------------------------------------
+
+    /// Delete every game record belonging to a user: all their sessions plus the
+    /// positions / orders / trades / pnl that hang off those sessions, and their
+    /// game results. The `users` document itself is preserved so the player can
+    /// log back in with a clean slate. Global market data (prices, companies,
+    /// sectors) is never touched.
+    pub async fn delete_user_game_data(&self, user_id: ObjectId) -> Result<()> {
+        // 1. Gather this user's session ids.
+        let cursor = self
+            .db
+            .collection::<GameSession>("game_sessions")
+            .find(doc! { "userId": user_id }, None)
+            .await?;
+        let sessions: Vec<GameSession> = cursor.try_collect().await?;
+        let session_ids: Vec<ObjectId> = sessions.into_iter().map(|s| s.id).collect();
+
+        // 2. Delete session-scoped child records.
+        if !session_ids.is_empty() {
+            let id_filter = doc! { "sessionId": { "$in": session_ids.clone() } };
+            self.db
+                .collection::<Position>("positions")
+                .delete_many(id_filter.clone(), None)
+                .await?;
+            self.db
+                .collection::<Order>("orders")
+                .delete_many(id_filter.clone(), None)
+                .await?;
+            self.db
+                .collection::<Trade>("trades")
+                .delete_many(id_filter.clone(), None)
+                .await?;
+            self.db
+                .collection::<PnlSnapshot>("pnl")
+                .delete_many(id_filter, None)
+                .await?;
+        }
+
+        // 3. Delete the sessions and the results.
+        self.db
+            .collection::<GameSession>("game_sessions")
+            .delete_many(doc! { "userId": user_id }, None)
+            .await?;
+        self.db
+            .collection::<GameResult>("game_results")
+            .delete_many(doc! { "userId": user_id }, None)
+            .await?;
+
+        Ok(())
+    }
 }

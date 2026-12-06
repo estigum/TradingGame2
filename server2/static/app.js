@@ -110,6 +110,18 @@ function handleMessage(msg) {
       drawEquityChart(d.points || []);
       break;
 
+    case "ResetDone":
+      // All game data wiped — reset local state and start a fresh session.
+      state.session = null;
+      state.market = [];
+      state.portfolio = null;
+      state.selected = null;
+      state.history = [];
+      $("result-modal").classList.add("hidden");
+      alert(d.message || "Your data has been cleared.");
+      send("start_session", {});
+      break;
+
     case "Error":
       console.warn("server error:", d.message);
       showOrderFeedback("rejected", d.message);
@@ -409,6 +421,15 @@ function advanceDay() {
   send("advance_day", { session_id: state.session.session_id });
 }
 
+function resetUser() {
+  const ok = confirm(
+    "Start over?\n\nThis permanently deletes ALL your sessions and trade history " +
+    "for this user. This cannot be undone."
+  );
+  if (!ok) return;
+  send("reset_user", {});
+}
+
 /* ---------------- Result modal ---------------- */
 
 function showResult(r) {
@@ -575,6 +596,7 @@ function init() {
     t.addEventListener("click", () => switchTab(t.dataset.tab)));
 
   $("btn-new-session").addEventListener("click", () => send("start_session", {}));
+  $("btn-reset").addEventListener("click", resetUser);
   $("btn-play-again").addEventListener("click", () => {
     $("result-modal").classList.add("hidden");
     send("start_session", {});

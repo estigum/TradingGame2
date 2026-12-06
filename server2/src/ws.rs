@@ -96,6 +96,7 @@ async fn dispatch(state: &AppState, conn: &Arc<Mutex<Conn>>, cm: ClientMessage) 
         "orders_and_trades" => handle_orders_and_trades(state, conn, cm.payload).await,
         "advance_day" => handle_advance(state, conn, cm.payload).await,
         "pnl_history" => handle_pnl(state, conn, cm.payload).await,
+        "reset_user" => handle_reset_user(state, conn).await,
         other => ServerMessage::Error {
             message: format!("unknown message type: {other}"),
         },
@@ -486,6 +487,25 @@ async fn handle_pnl(
     match engine::pnl_points(&state.db, &session).await {
         Ok(points) => ServerMessage::PnlHistory { points },
         Err(e) => ServerMessage::Error { message: e.to_string() },
+    }
+}
+
+/// Wipe all game data for the logged-in user and clear the connection's
+/// active session. The user document is preserved so they can log back in.
+async fn handle_reset_user(state: &AppState, conn: &Arc<Mutex<Conn>>) -> ServerMessage {
+    let user_id = match current_user(conn).await {
+        Some((id, _)) => id,
+        None => return ServerMessage::Error { message: "not logged in".into() },
+    };
+    if let Err(e) = state.db.delete_user_game_data(user_id).await {
+        return ServerMessage::Error { message: e.to_string() };
+    }
+    {
+        let mut c = conn.lock().await;
+        c.session_id = None;
+    }
+    ServerMessage::ResetDone {
+        message: "All your sessions and trade history have been cleared.".into(),
     }
 }
 
