@@ -13,6 +13,11 @@ pub const DEFAULT_STARTING_CASH: f64 = 5_000_000.0;
 /// Default number of game-days a session runs for.
 pub const DEFAULT_DAYS_PER_SESSION: i64 = 40;
 
+/// Margin requirement for short positions, applied to gross short market value.
+/// Used both as the initial requirement when opening a short and as the
+/// maintenance requirement that can trigger a margin call.
+pub const MAINTENANCE_MARGIN: f64 = 0.30;
+
 /// Deserialize an integer day number that may be stored in Mongo as Int32,
 /// Int64, or Double. Accepts any of them and rounds to the nearest integer.
 fn de_i64_lenient<'de, D>(d: D) -> Result<i64, D::Error>

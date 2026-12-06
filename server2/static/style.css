@@ -285,6 +285,26 @@ input:focus {
   color: var(--text-dim);
 }
 
+/* ---------- Margin call banner ---------- */
+.margin-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  background: rgba(255, 77, 109, 0.16);
+  border-bottom: 1px solid var(--red);
+  color: var(--red);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.margin-banner .mb-icon {
+  font-size: 16px;
+  filter: drop-shadow(0 0 8px rgba(255, 77, 109, 0.8));
+}
+
 /* ---------- Main layout ---------- */
 .layout {
   flex: 1;

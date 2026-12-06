@@ -13,7 +13,8 @@ use mongodb::bson::oid::ObjectId;
 use crate::db::Db;
 use crate::models::*;
 use crate::protocol::{
-    HistoryBar, MarketRow, PnlPoint, PortfolioState, SessionResultData, SessionState,
+    HistoryBar, LiquidationCover, LiquidationInfo, MarketRow, PnlPoint, PortfolioState,
+    SessionResultData, SessionState,
 };
 
 /// Build a `SessionState` view from a raw session doc + the last available day.
@@ -34,6 +35,11 @@ pub fn session_state(s: &GameSession, last_available_day: i64) -> SessionState {
 }
 
 /// Compute the portfolio mark-to-market against the current day's bars.
+///
+/// Accounts support both long and short positions. `position.quantity` is
+/// signed: positive = long, negative = short. Equity is always
+/// `cash + Σ(qty_i × price_i)`, which is correct for shorts because the short
+/// proceeds were credited to cash when the position was opened.
 pub async fn portfolio_state(db: &Db, s: &GameSession) -> Result<PortfolioState> {
     let positions = db.positions_for(s.id).await?;
     let bars = db.bars_for_day(s.current_day).await?;
@@ -41,12 +47,17 @@ pub async fn portfolio_state(db: &Db, s: &GameSession) -> Result<PortfolioState>
         bars.iter().map(|b| (b.instrument_id.as_str(), b.price)).collect();
 
     let mut position_value = 0.0;
+    let mut short_market_value = 0.0;
     for p in &positions {
-        if let Some(price) = price_by.get(p.instrument_id.as_str()) {
-            position_value += p.quantity * price;
-        } else {
+        let price = price_by
+            .get(p.instrument_id.as_str())
+            .copied()
             // No bar for this day (shouldn't happen) — fall back to cost basis.
-            position_value += p.quantity * p.avg_cost;
+            .unwrap_or(p.avg_cost);
+        let mv = p.quantity * price;
+        position_value += mv;
+        if p.quantity < 0.0 {
+            short_market_value += -mv; // magnitude of the short exposure
         }
     }
 
@@ -58,12 +69,24 @@ pub async fn portfolio_state(db: &Db, s: &GameSession) -> Result<PortfolioState>
         0.0
     };
 
+    // Maintenance requirement is 30% of the (gross) short market value.
+    let maintenance_req = MAINTENANCE_MARGIN * short_market_value;
+    let margin_call = equity < maintenance_req - 1e-6;
+
+    // Buying power: equity available beyond the maintenance holdback on shorts.
+    // (Longs are funded by cash already; shorts consume margin.)
+    let buying_power = equity - maintenance_req;
+
     Ok(PortfolioState {
         cash: s.cash,
         position_value,
         equity,
         pnl,
         pnl_pct,
+        short_market_value,
+        buying_power,
+        maintenance_req,
+        margin_call,
     })
 }
 
@@ -183,10 +206,42 @@ async fn apply_fill(
     price: f64,
     bar_timestamp: Option<chrono::DateTime<Utc>>,
 ) -> Result<Trade> {
+    apply_fill_impl(db, s, order_id, instrument_id, side, quantity, price, bar_timestamp, false).await
+}
+
+/// Like `apply_fill` but skips the cash-sufficiency check. Used for forced
+/// margin liquidation, where the broker covers shorts regardless of the raw
+/// cash balance (the cover is equity-neutral / reduces risk).
+async fn apply_fill_forced(
+    db: &Db,
+    s: &mut GameSession,
+    instrument_id: &str,
+    side: &str,
+    quantity: f64,
+    price: f64,
+) -> Result<Trade> {
+    apply_fill_impl(db, s, None, instrument_id, side, quantity, price, None, true).await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn apply_fill_impl(
+    db: &Db,
+    s: &mut GameSession,
+    order_id: Option<ObjectId>,
+    instrument_id: &str,
+    side: &str,
+    quantity: f64,
+    price: f64,
+    bar_timestamp: Option<chrono::DateTime<Utc>>,
+    force: bool,
+) -> Result<Trade> {
     let notional = quantity * price;
 
+    // Cash movement is by signed side: a buy pays cash, a sell receives it.
+    // For shorts this is exactly right: opening a short (a "sell") credits the
+    // proceeds to cash, and covering (a "buy") pays them back.
     if side == "buy" {
-        if s.cash + 1e-6 < notional {
+        if !force && s.cash + 1e-6 < notional {
             return Err(anyhow!("insufficient cash for this buy"));
         }
         s.cash -= notional;
@@ -194,33 +249,53 @@ async fn apply_fill(
         s.cash += notional;
     }
 
-    // Update position with weighted average cost.
+    // Position accounting works on a signed quantity: positive = long,
+    // negative = short. `qty_delta` is how the position moves this fill.
     let existing = db.get_position(s.id, instrument_id).await?;
     let (old_qty, old_cost) = existing
         .as_ref()
         .map(|p| (p.quantity, p.avg_cost))
         .unwrap_or((0.0, 0.0));
 
-    let (new_qty, new_cost) = if side == "buy" {
-        let q = old_qty + quantity;
-        let cost = if q.abs() < 1e-9 {
-            0.0
-        } else {
-            (old_qty * old_cost + quantity * price) / q
-        };
-        (q, cost)
-    } else {
-        let q = old_qty - quantity;
-        // Avg cost is unchanged on sells; realized P&L is booked against it.
-        let cost = if q.abs() < 1e-9 { 0.0 } else { old_cost };
-        (q, cost)
-    };
+    let qty_delta = if side == "buy" { quantity } else { -quantity };
+    let new_qty = old_qty + qty_delta;
 
-    // Realized P&L only occurs on a sell, against the position's average cost.
-    let realized_pnl = if side == "sell" {
-        quantity * (price - old_cost)
-    } else {
+    // Realized P&L is booked whenever a fill reduces the existing position
+    // (same-sign reduction). It is computed against the position's avg cost:
+    //   - closing/cutting a LONG (sell):  qty_closed * (price - avg_cost)
+    //   - closing/cutting a SHORT (buy):  qty_closed * (avg_cost - price)
+    let mut realized_pnl = 0.0;
+    let reduces = (old_qty > 1e-9 && side == "sell") || (old_qty < -1e-9 && side == "buy");
+    if reduces {
+        let closed = quantity.min(old_qty.abs());
+        realized_pnl = if old_qty > 0.0 {
+            closed * (price - old_cost) // long: sell above cost = profit
+        } else {
+            closed * (old_cost - price) // short: buy below cost = profit
+        };
+    }
+
+    // New average cost:
+    //   - if direction flips or a fresh position opens, avg cost = fill price
+    //   - if adding to the same side, weighted average
+    //   - if fully or partially closing, avg cost is unchanged while the
+    //     remaining position keeps the same direction.
+    let new_cost = if new_qty.abs() < 1e-9 {
         0.0
+    } else if old_qty.abs() < 1e-9 {
+        // Opening brand new position (long or short).
+        price
+    } else if (old_qty > 0.0) == (new_qty > 0.0) {
+        // Same direction: weighted average if adding, else unchanged on reduction.
+        if qty_delta.abs() > 1e-9 && (qty_delta > 0.0) == (old_qty > 0.0) {
+            let total = old_qty.abs() + quantity;
+            (old_qty.abs() * old_cost + quantity * price) / total
+        } else {
+            old_cost
+        }
+    } else {
+        // Direction flipped (e.g. long -> short): leftover opens at fill price.
+        price
     };
 
     db.set_cash(s.id, s.cash).await?;
@@ -303,17 +378,45 @@ pub async fn place_order(
     let user_id = s.user_id;
     let game_day = s.current_day;
 
-    // Pre-validation against cash / holdings.
+    // Pre-validation for sells. Selling is allowed to go short (open/create a
+    // negative position), but opening/extending a short must satisfy margin.
+    // Covering an existing short (buying) needs no special check beyond cash.
     if side == "sell" {
+        // Current position: >0 long, <0 short. Going short by `quantity` means
+        // a new short exposure; verify the account can post the maintenance
+        // margin on the resulting gross short market value.
         let held = db
             .get_position(s.id, instrument_id)
             .await?
             .map(|p| p.quantity)
             .unwrap_or(0.0);
-        if held + 1e-9 < quantity {
-            return Ok(OrderOutcome::Rejected {
-                reason: format!("you only hold {} shares", held),
-            });
+
+        // Will this fill open or extend a short? Only if it sells more than the
+        // long held (i.e. resulting position would be negative).
+        let resulting_qty = held - quantity;
+        if resulting_qty < -1e-9 {
+            // Estimate equity after the short at the current price (proceeds
+            // credited). Use bid for the sell fill price.
+            let fill_est = bar.bid;
+            let pf = portfolio_state(db, &s).await?;
+
+            // New short adds `-resulting_qty` shares at fill_est to short MV.
+            let new_short_mv = pf.short_market_value + (-resulting_qty) * fill_est;
+            let req = MAINTENANCE_MARGIN * new_short_mv;
+
+            // Equity after opening: proceeds credit cash, short MV offsets it,
+            // so at the fill price equity is unchanged by the trade itself.
+            // We require equity >= requirement.
+            if pf.equity + 1e-6 < req {
+                return Ok(OrderOutcome::Rejected {
+                    reason: format!(
+                        "margin call: equity {:.2} below requirement {:.2} for this short ({}% maintenance)",
+                        pf.equity,
+                        req,
+                        (MAINTENANCE_MARGIN * 100.0) as i64
+                    ),
+                });
+            }
         }
     }
 
@@ -449,20 +552,28 @@ pub async fn process_open_orders(db: &Db, mut s: GameSession) -> Result<usize> {
             continue;
         }
         let fill_price = if o.side == "buy" { bar.ask } else { bar.bid };
-        // re-validate holdings/cash at fill time
-        if o.side == "buy" && s.cash + 1e-6 < o.quantity * fill_price {
-            continue;
-        }
-        if o.side == "sell" {
+        // Re-validate at fill time. Buys need cash (and covering a short is a
+        // buy). Sells that open/extend a short need margin headroom; sells that
+        // only reduce a long are always fine.
+        if o.side == "buy" {
+            if s.cash + 1e-6 < o.quantity * fill_price {
+                continue;
+            }
+        } else {
             let held = db
                 .get_position(s.id, &o.instrument_id)
                 .await?
                 .map(|p| p.quantity)
                 .unwrap_or(0.0);
-            if held + 1e-9 < o.quantity {
-                // position gone; cancel
-                db.set_order_status(o.id, "cancelled").await?;
-                continue;
+            let resulting_qty = held - o.quantity;
+            if resulting_qty < -1e-9 {
+                // Would open/extend a short — check margin headroom.
+                let pf = portfolio_state(db, &s).await?;
+                let new_short_mv = pf.short_market_value + (-resulting_qty) * fill_price;
+                if pf.equity + 1e-6 < MAINTENANCE_MARGIN * new_short_mv {
+                    // Not enough margin; leave the order open (do not cancel).
+                    continue;
+                }
             }
         }
         if apply_fill(
@@ -486,12 +597,13 @@ pub async fn process_open_orders(db: &Db, mut s: GameSession) -> Result<usize> {
 }
 
 /// Advance the session by one day. Applies open-order fills on the new day,
-/// marks the book, and completes the session if the planned end is reached.
-/// Returns (updated session, completed?, optional result).
+/// enforces margin (force-liquidating shorts if needed), marks the book, and
+/// completes the session if the planned end is reached.
+/// Returns (updated session, completed?, optional result, optional liquidation).
 pub async fn advance_day(
     db: &Db,
     s: GameSession,
-) -> Result<(GameSession, Option<SessionResultData>)> {
+) -> Result<(GameSession, Option<SessionResultData>, Option<LiquidationInfo>)> {
     if s.status != "active" {
         return Err(anyhow!("session is not active"));
     }
@@ -520,6 +632,16 @@ pub async fn advance_day(
         .await?
         .ok_or_else(|| anyhow!("session vanished"))?;
 
+    // Enforce margin: if equity is below the maintenance requirement, cover
+    // shorts (largest first) until the account is compliant again.
+    let liquidation = enforce_margin(db, &mut s).await?;
+
+    // Reload after possible liquidation (cash changed), then mark the book.
+    s = db
+        .get_session(s.id)
+        .await?
+        .ok_or_else(|| anyhow!("session vanished"))?;
+
     mark_book(db, &s).await?;
 
     let completed = next_day >= planned_end;
@@ -531,7 +653,91 @@ pub async fn advance_day(
         result = Some(finalize_result(db, &s).await?);
     }
 
-    Ok((s, result))
+    Ok((s, result, liquidation))
+}
+
+/// Force-liquidate shorts when a margin call occurs.
+///
+/// If `equity < maintenance_req`, cover short positions (largest market value
+/// first) by buying them back at the current day's ask, until equity is back
+/// above the requirement or no shorts remain. Returns details of any covers
+/// performed, or `None` if no margin call was present.
+async fn enforce_margin(db: &Db, s: &mut GameSession) -> Result<Option<LiquidationInfo>> {
+    let mut pf = portfolio_state(db, s).await?;
+    if !pf.margin_call {
+        return Ok(None);
+    }
+
+    let equity_before = pf.equity;
+    let bars = db.bars_for_day(s.current_day).await?;
+    let price_ask_by: HashMap<&str, f64> =
+        bars.iter().map(|b| (b.instrument_id.as_str(), b.ask)).collect();
+
+    let mut covers: Vec<LiquidationCover> = Vec::new();
+    let mut realized_pnl = 0.0;
+
+    // Guard against pathological loops (no new shorts are created here, so the
+    // number of cover iterations is bounded by the number of short positions).
+    for _ in 0..64 {
+        if !pf.margin_call {
+            break;
+        }
+        // Pick the short with the largest market-value magnitude to cover first.
+        let positions = db.positions_for(s.id).await?;
+        let mut shorts: Vec<Position> = positions.into_iter().filter(|p| p.quantity < -1e-9).collect();
+        if shorts.is_empty() {
+            break; // nothing left to liquidate; call persists (warn-only).
+        }
+        shorts.sort_by(|a, b| {
+            let pa = price_ask_by.get(a.instrument_id.as_str()).copied().unwrap_or(a.avg_cost);
+            let pb = price_ask_by.get(b.instrument_id.as_str()).copied().unwrap_or(b.avg_cost);
+            let va = (a.quantity.abs()) * pa;
+            let vb = (b.quantity.abs()) * pb;
+            vb.partial_cmp(&va).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        let target = shorts[0].clone();
+        let ask = price_ask_by
+            .get(target.instrument_id.as_str())
+            .copied()
+            .unwrap_or(target.avg_cost);
+
+        // How many shares to cover? Start by covering the whole position; if
+        // that's more than needed we may overshoot, but full-close is simplest
+        // and realistic for a liquidation. We cover the entire position.
+        let cover_qty = target.quantity.abs();
+
+        // Recompute requirement delta to decide if fully closing suffices.
+        // We simply cover the whole position; loop re-evaluates compliance.
+        match apply_fill_forced(db, s, &target.instrument_id, "buy", cover_qty, ask).await {
+            Ok(trade) => {
+                realized_pnl += trade.realized_pnl;
+                covers.push(LiquidationCover {
+                    instrument_id: target.instrument_id.clone(),
+                    quantity: cover_qty,
+                    price: ask,
+                });
+            }
+            Err(_) => {
+                // Could not cover (e.g. insufficient cash) — stop trying to
+                // avoid an infinite loop; the margin call remains visible.
+                break;
+            }
+        }
+
+        // Refresh state for the next iteration.
+        pf = portfolio_state(db, s).await?;
+    }
+
+    if covers.is_empty() {
+        return Ok(None);
+    }
+
+    Ok(Some(LiquidationInfo {
+        covers,
+        realized_pnl,
+        equity_before,
+        equity_after: pf.equity,
+    }))
 }
 
 /// Produce the end-of-session result and persist it to game_results.

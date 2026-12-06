@@ -347,6 +347,10 @@ async fn handle_place_order(
         equity: session.cash,
         pnl: session.cash - session.starting_cash,
         pnl_pct: 0.0,
+        short_market_value: 0.0,
+        buying_power: session.cash,
+        maintenance_req: 0.0,
+        margin_call: false,
     });
     let market = engine::market_rows(&state.db, &session).await.unwrap_or_default();
 
@@ -448,7 +452,7 @@ async fn handle_advance(
         Err(e) => return e,
     };
     match engine::advance_day(&state.db, session).await {
-        Ok((new_session, result)) => {
+        Ok((new_session, result, liquidation)) => {
             let last_day = state.db.last_available_day().await.unwrap_or(0);
             let ss = engine::session_state(&new_session, last_day);
             let market = engine::market_rows(&state.db, &new_session)
@@ -462,6 +466,10 @@ async fn handle_advance(
                     equity: new_session.cash,
                     pnl: new_session.cash - new_session.starting_cash,
                     pnl_pct: 0.0,
+                    short_market_value: 0.0,
+                    buying_power: new_session.cash,
+                    maintenance_req: 0.0,
+                    margin_call: false,
                 });
             ServerMessage::DayAdvanced {
                 session: ss,
@@ -469,6 +477,7 @@ async fn handle_advance(
                 portfolio: pf,
                 completed: result.is_some(),
                 result,
+                liquidation,
             }
         }
         Err(e) => ServerMessage::Error { message: e.to_string() },

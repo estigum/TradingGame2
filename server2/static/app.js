@@ -103,6 +103,7 @@ function handleMessage(msg) {
       applySnapshot({ session: d.session, market: d.market, portfolio: d.portfolio });
       send("orders_and_trades");
       if (state.selected) requestHistory(state.selected);
+      if (d.liquidation) showLiquidation(d.liquidation);
       if (d.completed && d.result) showResult(d.result);
       break;
 
@@ -155,10 +156,27 @@ function applySnapshot(d) {
   state.market = d.market || [];
   state.portfolio = d.portfolio;
   renderHeader();
+  renderMargin();
   renderMarket();
   renderAdvance();
   if (state.selected) {
     updateDetailFromMarket();
+  }
+}
+
+function renderMargin() {
+  const p = state.portfolio;
+  const banner = $("margin-banner");
+  if (!banner) return;
+  if (p && p.margin_call) {
+    const shortfall = Math.abs(p.equity - p.maintenance_req);
+    $("margin-banner-text").textContent =
+      `MARGIN CALL — equity ${fmtMoney(p.equity)} is below the maintenance requirement ` +
+      `${fmtMoney(p.maintenance_req)}. Short by ${fmtMoney(shortfall)}. ` +
+      `Reduce positions or the session can be liquidated.`;
+    banner.classList.remove("hidden");
+  } else {
+    banner.classList.add("hidden");
   }
 }
 
@@ -288,7 +306,18 @@ function updateEstimate() {
     if (total > cash) warn = "⚠ Exceeds available cash";
   } else {
     est = `Est. proceeds ${fmtMoney(total)} → cash becomes ${fmtMoney(cash + total)}`;
-    if (qty > r.position_qty) warn = `⚠ You only hold ${fmtNum(r.position_qty)} shares`;
+    const resulting = r.position_qty - qty;
+    if (resulting < 0) {
+      // Selling more than held opens/maintains a short.
+      const bp = state.portfolio ? state.portfolio.buying_power : 0;
+      const shortNote = `Opens/extends a short of ${fmtNum(-resulting)} shares`;
+      if (total > bp) {
+        warn = `⚠ Margin: equity may fall below the ${fmtPct(0.30)} requirement`;
+        est += ` · ${shortNote}`;
+      } else {
+        est += ` · ${shortNote}`;
+      }
+    }
   }
   $("order-estimate").textContent = est;
   $("order-warn").textContent = warn;
@@ -432,6 +461,20 @@ function resetUser() {
 
 /* ---------------- Result modal ---------------- */
 
+function showLiquidation(lq) {
+  const lines = lq.covers
+    .map((c) => `  • Bought back ${fmtNum(c.quantity)} ${c.instrument_id} @ ${fmtNum(c.price)}`)
+    .join("\n");
+  alert(
+    "⚠ MARGIN CALL — POSITIONS LIQUIDATED\n\n" +
+    "Your account fell below the maintenance requirement, so shorts were " +
+    "automatically covered:\n\n" +
+    lines + "\n\n" +
+    `Realized P&L from liquidation: ${fmtMoney(lq.realized_pnl)}\n` +
+    `Equity: ${fmtMoney(lq.equity_before)} → ${fmtMoney(lq.equity_after)}`
+  );
+}
+
 function showResult(r) {
   $("result-modal").classList.remove("hidden");
   $("result-title").textContent = r.pnl >= 0 ? "Session Complete — Profit!" : "Session Complete";
@@ -547,6 +590,9 @@ function renderPnlCards() {
     ["Position Value", fmtMoney(p.position_value), ""],
     ["Total Equity", fmtMoney(p.equity), ""],
     ["Total P&L", `${fmtMoney(p.pnl)} (${fmtPct(p.pnl_pct)})`, cls(p.pnl)],
+    ["Short Exposure", fmtMoney(p.short_market_value), p.short_market_value > 0 ? "down" : ""],
+    ["Maint. Requirement", fmtMoney(p.maintenance_req), p.margin_call ? "down" : ""],
+    ["Buying Power", fmtMoney(p.buying_power), cls(p.buying_power)],
   ];
   $("pnl-cards").innerHTML = cards
     .map(([label, val, c]) =>

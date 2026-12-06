@@ -118,6 +118,14 @@ pub struct PortfolioState {
     pub equity: f64,
     pub pnl: f64,
     pub pnl_pct: f64,
+    /// Market value of short positions (positive number = magnitude of shorts).
+    pub short_market_value: f64,
+    /// Cash the account can deploy toward opening new positions (can go negative).
+    pub buying_power: f64,
+    /// Dollar maintenance requirement against short positions (30% of short MV).
+    pub maintenance_req: f64,
+    /// True when equity is below the maintenance requirement (a margin call).
+    pub margin_call: bool,
 }
 
 /// All responses the server can send.
@@ -173,6 +181,9 @@ pub enum ServerMessage {
         portfolio: PortfolioState,
         completed: bool,
         result: Option<SessionResultData>,
+        /// If a margin call forced liquidation this day, details of what was
+        /// covered automatically. `None` when no liquidation happened.
+        liquidation: Option<LiquidationInfo>,
     },
     /// P&L equity curve for the session.
     PnlHistory { points: Vec<PnlPoint> },
@@ -217,4 +228,23 @@ pub struct PnlPoint {
     pub game_day: i64,
     pub equity: f64,
     pub pnl: f64,
+}
+
+/// Details of an automatic margin-call liquidation.
+#[derive(Debug, Clone, Serialize)]
+pub struct LiquidationInfo {
+    /// One entry per short position that was (partially) covered.
+    pub covers: Vec<LiquidationCover>,
+    /// Realized P&L booked by the liquidation (usually a loss).
+    pub realized_pnl: f64,
+    /// Equity before vs after liquidation.
+    pub equity_before: f64,
+    pub equity_after: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LiquidationCover {
+    pub instrument_id: String,
+    pub quantity: f64,
+    pub price: f64,
 }
