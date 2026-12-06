@@ -155,6 +155,22 @@ impl Db {
             .collect())
     }
 
+    /// Fetch every price bar across all instruments with `game_day <= day`.
+    /// Used to compute per-instrument momentum (first vs latest price).
+    pub async fn bars_up_to_day(&self, day: i64) -> Result<Vec<PriceBar>> {
+        use mongodb::options::FindOptions;
+        let opts = FindOptions::builder().sort(doc! { "game_day": 1 }).build();
+        // Fetch all bars and filter the day ceiling in Rust so we are immune to
+        // int/double storage differences on the comparison.
+        let cursor = self
+            .db
+            .collection::<PriceBar>("prices")
+            .find(doc! {}, opts)
+            .await?;
+        let bars: Vec<PriceBar> = cursor.try_collect().await?;
+        Ok(bars.into_iter().filter(|b| b.game_day <= day).collect())
+    }
+
     /// The highest game_day present in the price data.
     pub async fn last_available_day(&self) -> Result<i64> {
         use mongodb::options::FindOneOptions;

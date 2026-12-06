@@ -89,6 +89,12 @@ pub struct MarketRow {
     pub avg_cost: f64,
     pub market_value: f64,
     pub unrealized_pnl: f64,
+    /// Cumulative realized P&L from closed lots in this instrument this session.
+    pub realized_pnl: f64,
+    /// Absolute price change from the first visible day to today.
+    pub change_abs: f64,
+    /// Percentage price change from the first visible day to today (momentum).
+    pub change_pct: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]

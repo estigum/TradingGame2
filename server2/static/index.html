@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Trading Game</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
+
 <body>
   <!-- ============================ LOGIN ============================ -->
   <section id="login-screen" class="login-screen">
@@ -81,6 +83,8 @@
                 <th class="num">Ask</th>
                 <th class="num">Pos</th>
                 <th class="num">Unreal P&L</th>
+                <th class="num">Realized P&L</th>
+                <th class="num">Change</th>
               </tr>
             </thead>
             <tbody id="market-body"></tbody>
@@ -124,7 +128,8 @@
             </div>
             <label class="field">
               <span>Quantity</span>
-              <input id="order-qty" type="number" min="1" step="1" value="100" />
+              <input id="order-qty" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 100 or 10k"
+                value="100" />
             </label>
             <label class="field hidden" id="limit-field">
               <span>Limit Price</span>
@@ -174,4 +179,5 @@
 
   <script src="/app.js"></script>
 </body>
+
 </html>

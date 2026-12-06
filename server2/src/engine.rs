@@ -73,11 +73,33 @@ pub async fn market_rows(db: &Db, s: &GameSession) -> Result<Vec<MarketRow>> {
     let bars = db.bars_for_day(s.current_day).await?;
     let companies = db.all_companies().await?;
     let positions = db.positions_for(s.id).await?;
+    let trades = db.trades_for(s.id).await?;
+
+    // Momentum: compare the instrument's earliest available price (up to the
+    // current day) with its price today. Bars come sorted by game_day ascending.
+    let all_bars = db.bars_up_to_day(s.current_day).await?;
+    // instrument -> (first price ever seen, its day, last price seen so far)
+    let mut momentum: HashMap<String, (f64, i64, f64)> = HashMap::new();
+    for b in &all_bars {
+        let entry = momentum
+            .entry(b.instrument_id.clone())
+            .or_insert((b.price, b.game_day, b.price));
+        // Bars are ascending; the last one we see is the most recent.
+        if b.game_day >= entry.1 {
+            entry.2 = b.price;
+        }
+    }
 
     let comp_by: HashMap<String, Company> =
         companies.into_iter().map(|c| (c.ticker.clone(), c)).collect();
     let pos_by: HashMap<String, Position> =
         positions.into_iter().map(|p| (p.instrument_id.clone(), p)).collect();
+
+    // Realized P&L accumulated per instrument across all trades this session.
+    let mut realized_by: HashMap<String, f64> = HashMap::new();
+    for t in &trades {
+        *realized_by.entry(t.instrument_id.clone()).or_insert(0.0) += t.realized_pnl;
+    }
 
     let mut rows: Vec<MarketRow> = bars
         .into_iter()
@@ -92,6 +114,17 @@ pub async fn market_rows(db: &Db, s: &GameSession) -> Result<Vec<MarketRow>> {
             } else {
                 0.0
             };
+            let realized_pnl = realized_by.get(&b.instrument_id).copied().unwrap_or(0.0);
+
+            // Momentum over the whole visible history.
+            let (change_abs, change_pct) = match momentum.get(&b.instrument_id) {
+                Some(&(first_price, _first_day, _last)) if first_price.abs() > 1e-9 => (
+                    b.price - first_price,
+                    (b.price - first_price) / first_price * 100.0,
+                ),
+                _ => (0.0, 0.0),
+            };
+
             MarketRow {
                 instrument_id: b.instrument_id.clone(),
                 name: comp.map(|c| c.name.clone()).unwrap_or_default(),
@@ -107,6 +140,9 @@ pub async fn market_rows(db: &Db, s: &GameSession) -> Result<Vec<MarketRow>> {
                 avg_cost,
                 market_value,
                 unrealized_pnl,
+                realized_pnl,
+                change_abs,
+                change_pct,
             }
         })
         .collect();
@@ -175,9 +211,16 @@ async fn apply_fill(
         (q, cost)
     } else {
         let q = old_qty - quantity;
-        // Realized P&L is implicit; avg cost unchanged on sells.
+        // Avg cost is unchanged on sells; realized P&L is booked against it.
         let cost = if q.abs() < 1e-9 { 0.0 } else { old_cost };
         (q, cost)
+    };
+
+    // Realized P&L only occurs on a sell, against the position's average cost.
+    let realized_pnl = if side == "sell" {
+        quantity * (price - old_cost)
+    } else {
+        0.0
     };
 
     db.set_cash(s.id, s.cash).await?;
@@ -195,6 +238,7 @@ async fn apply_fill(
         price,
         notional,
         fees: 0.0,
+        realized_pnl,
         game_day: s.current_day,
         timestamp: bar_timestamp,
         created_at: Utc::now(),

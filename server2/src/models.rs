@@ -251,6 +251,8 @@ pub struct Trade {
     pub notional: f64,
     #[serde(default)]
     pub fees: f64,
+    #[serde(rename = "realizedPnl", default)]
+    pub realized_pnl: f64,
     #[serde(rename = "gameDay")]
     pub game_day: i64,
     #[serde(default, deserialize_with = "de_datetime_opt")]

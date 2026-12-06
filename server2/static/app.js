@@ -25,6 +25,19 @@ const fmtPct = (n) => (n * 100).toFixed(2) + "%";
 const fmtNum = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const cls = (n) => (n > 0 ? "up" : n < 0 ? "down" : "flat");
 
+// Parse a quantity the user typed, allowing shorthand suffixes:
+//   10k / 10K -> 10000, 1.5m -> 1500000, 2b -> 2000000000.
+// Plain numbers (including decimals) pass through. Returns NaN if invalid.
+function parseQty(raw) {
+  const s = String(raw).trim().toLowerCase().replace(/[,_\s]/g, "");
+  if (!s) return NaN;
+  const m = s.match(/^([0-9]*\.?[0-9]+)([kmb])?$/);
+  if (!m) return Number(s); // let Number() decide; NaN if garbage
+  const n = parseFloat(m[1]);
+  const mult = m[2] === "k" ? 1e3 : m[2] === "m" ? 1e6 : m[2] === "b" ? 1e9 : 1;
+  return n * mult;
+}
+
 /* ---------------- WebSocket plumbing ---------------- */
 
 function connect() {
@@ -163,7 +176,8 @@ function renderMarket() {
   body.innerHTML = "";
   if (!state.market.length) {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td colspan="8" class="empty-cell">
+
+    tr.innerHTML = `<td colspan="10" class="empty-cell">
       No price data for this day. Check <code>/debug/data</code> on the server.
     </td>`;
     body.appendChild(tr);
@@ -175,6 +189,10 @@ function renderMarket() {
     const tr = document.createElement("tr");
     if (r.instrument_id === state.selected) tr.classList.add("selected");
     const pnlCls = cls(r.unrealized_pnl);
+    const realCls = cls(r.realized_pnl);
+    const hasRealized = Math.abs(r.realized_pnl) > 1e-9;
+    const chgCls = cls(r.change_pct);
+    const chgSign = r.change_pct > 0 ? "+" : "";
     tr.innerHTML = `
       <td class="ticker">${r.instrument_id}</td>
       <td class="name">${r.name}</td>
@@ -184,7 +202,10 @@ function renderMarket() {
       <td class="num">${fmtNum(r.ask)}</td>
       <td class="num">${r.position_qty ? fmtNum(r.position_qty) : "—"}</td>
       <td class="num ${r.position_qty ? pnlCls : ""}">${r.position_qty ? fmtMoney(r.unrealized_pnl) : "—"
-      }</td>`;
+      }</td>
+      <td class="num ${hasRealized ? realCls : ""}">${hasRealized ? fmtMoney(r.realized_pnl) : "—"
+      }</td>
+      <td class="num ${chgCls}" title="${chgSign}${fmtNum(r.change_abs)} since start">${chgSign}${r.change_pct.toFixed(2)}%</td>`;
     tr.onclick = () => selectStock(r.instrument_id);
     body.appendChild(tr);
   }
@@ -241,7 +262,7 @@ function setOrderType(type) {
 function updateEstimate() {
   const r = state.market.find((m) => m.instrument_id === state.selected);
   if (!r) return;
-  const qty = Number($("order-qty").value) || 0;
+  const qty = parseQty($("order-qty").value) || 0;
   const price = state.orderType === "limit"
     ? (Number($("order-limit").value) || (state.side === "buy" ? r.ask : r.bid))
     : (state.side === "buy" ? r.ask : r.bid);
@@ -267,19 +288,38 @@ function updateEstimate() {
     : "linear-gradient(135deg, #c0392b, #ff4d6d)";
 }
 
+/* Expand shorthand like "10k"/"1.5m" into a plain integer on tab-out. */
+function normalizeQty() {
+  const el = $("order-qty");
+  const raw = el.value.trim();
+  if (!raw) return;
+  const n = parseQty(raw);
+  if (Number.isFinite(n) && n > 0) {
+    el.value = String(Math.round(n));
+    updateEstimate();
+  }
+}
+
 function submitOrder(e) {
   e.preventDefault();
   if (!state.selected || !state.session) return;
-  const qty = Number($("order-qty").value);
+  const qty = parseQty($("order-qty").value);
+  if (!Number.isFinite(qty) || qty <= 0) {
+    showOrderFeedback("rejected", "Enter a valid quantity");
+    return;
+  }
   const payload = {
     session_id: state.session.session_id,
     instrument_id: state.selected,
     side: state.side,
     order_type: state.orderType,
-    quantity: qty,
+    quantity: Math.round(qty),
   };
   if (state.orderType === "limit") payload.limit_price = Number($("order-limit").value);
   send("place_order", payload);
+  // Clear the quantity so the next order starts fresh.
+  $("order-qty").value = "";
+  updateEstimate();
 }
 
 function showOrderFeedback(status, message) {
@@ -524,6 +564,7 @@ function init() {
     b.addEventListener("click", () => setOrderType(b.dataset.type)));
 
   $("order-qty").addEventListener("input", updateEstimate);
+  $("order-qty").addEventListener("blur", normalizeQty);
   $("order-limit").addEventListener("input", updateEstimate);
   $("order-form").addEventListener("submit", submitOrder);
 
