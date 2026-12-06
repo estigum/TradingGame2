@@ -1,0 +1,82 @@
+dev@LAPTOP-DKJDDP91:~/Projects/TradingGame2/server2 [TG-1]$ cargo build
+   Compiling tradinggame-server v0.1.0 (/home/dev/Projects/TradingGame2/server2)
+error: duplicate serde attribute `rename`
+   --> src/models.rs:316:13
+    |
+316 |     #[serde(rename = "loginTime")]
+    |             ^^^^^^
+
+error[E0599]: the method `insert_one` exists for struct `mongodb::Collection<models::GameResult>`, but its trait bounds were not satisfied
+   --> src/db.rs:450:14
+    |
+448 |         self.db
+449 |             .collection::<GameResult>("game_results")
+450 |             .insert_one(r, None)
+    |              ^^^^^^^^^^ method cannot be called on `mongodb::Collection<models::GameResult>` due to unsatisfied trait bounds
+    |
+   ::: src/models.rs:309:1
+    |
+309 | pub struct GameResult {
+    | --------------------- doesn't satisfy `models::GameResult: Serialize`
+    |
+    = note: the following trait bounds were not satisfied:
+            `models::GameResult: Serialize`
+note: the trait `Serialize` must be implemented
+   --> /home/dev/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/ser/mod.rs:234:1
+    |
+234 | pub trait Serialize {
+    | ^^^^^^^^^^^^^^^^^^^
+
+error[E0609]: no field `status` on type `models::GameSession`
+   --> src/engine.rs:224:10
+    |
+224 |     if s.status != "active" {
+    |          ^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `user_id`, `username`, `starting_cash`, `cash` ... and 5 others
+
+error[E0609]: no field `status` on type `models::GameSession`
+   --> src/engine.rs:451:10
+    |
+451 |     if s.status != "active" {
+    |          ^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `user_id`, `username`, `starting_cash`, `cash` ... and 5 others
+
+error[E0560]: struct `models::GameResult` has no field named `session_id`
+   --> src/engine.rs:510:9
+    |
+510 |         session_id: Some(s.id),
+    |         ^^^^^^^^^^ `models::GameResult` does not have this field
+    |
+    = note: all struct fields are already assigned
+
+error[E0560]: struct `models::GameSession` has no field named `status`
+   --> src/ws.rs:200:9
+    |
+200 |         status: "active".into(),
+    |         ^^^^^^ `models::GameSession` does not have this field
+    |
+    = note: all struct fields are already assigned
+
+error[E0609]: no field `status` on type `&models::GameSession`
+  --> src/engine.rs:31:19
+   |
+31 |         status: s.status.clone(),
+   |                   ^^^^^^ unknown field
+   |
+   = note: available fields are: `id`, `user_id`, `username`, `starting_cash`, `cash` ... and 5 others
+
+warning: unused variable: `conn`
+   --> src/ws.rs:275:5
+    |
+275 |     conn: &Arc<Mutex<Conn>>,
+    |     ^^^^ help: if this is intentional, prefix it with an underscore: `_conn`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+Some errors have detailed explanations: E0560, E0599, E0609.
+For more information about an error, try `rustc --explain E0560`.
+warning: `tradinggame-server` (bin "tradinggame-server") generated 1 warning
+error: could not compile `tradinggame-server` (bin "tradinggame-server") due to 7 previous errors; 1 warning emitted
+

@@ -1,0 +1,12 @@
+{
+  "name": "tradinggame-smoke",
+  "private": true,
+  "version": "1.0.0",
+  "description": "WebSocket smoke test for the Trading Game Rust server",
+  "scripts": {
+    "test": "node smoke_test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

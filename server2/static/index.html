@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Trading Game</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ============================ LOGIN ============================ -->
+  <section id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="brand">
+        <span class="brand-mark">▲</span>
+        <h1>THE TRADING GAME</h1>
+        <p class="tagline">Trade a synthetic market. Learn by doing.</p>
+      </div>
+      <form id="login-form" autocomplete="off">
+        <label>
+          <span>Username</span>
+          <input id="username" type="text" placeholder="dummy_user" value="dummy_user" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="password" type="password" placeholder="••••••••" />
+        </label>
+        <button type="submit" class="btn-primary">ENTER THE MARKET</button>
+        <div id="login-error" class="error-text"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============================ APP ============================ -->
+  <section id="app" class="app hidden">
+    <!-- Session header (persistent) -->
+    <header id="session-header" class="session-header">
+      <div class="hdr-left">
+        <div class="hdr-name" id="hdr-name">—</div>
+        <div class="hdr-session" id="hdr-session">—</div>
+      </div>
+      <div class="hdr-metrics">
+        <div class="metric">
+          <span class="m-label">Cash</span>
+          <span class="m-value" id="hdr-cash">—</span>
+        </div>
+        <div class="metric">
+          <span class="m-label">Equity</span>
+          <span class="m-value" id="hdr-equity">—</span>
+        </div>
+        <div class="metric">
+          <span class="m-label">Today's P&L</span>
+          <span class="m-value" id="hdr-pnl">—</span>
+        </div>
+        <div class="metric">
+          <span class="m-label">Status</span>
+          <span class="m-value" id="hdr-status">—</span>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <button id="btn-new-session" class="btn-ghost">New Session</button>
+        <button id="btn-logout" class="btn-ghost">Log out</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left: market table -->
+      <section class="panel market-panel">
+        <div class="panel-head">
+          <h2>Market</h2>
+          <input id="market-filter" type="text" placeholder="Filter ticker / name…" />
+        </div>
+        <div class="table-wrap">
+          <table id="market-table" class="market-table">
+            <thead>
+              <tr>
+                <th>Ticker</th>
+                <th>Name</th>
+                <th>Sector</th>
+                <th class="num">Price</th>
+                <th class="num">Bid</th>
+                <th class="num">Ask</th>
+                <th class="num">Pos</th>
+                <th class="num">Unreal P&L</th>
+              </tr>
+            </thead>
+            <tbody id="market-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Right: detail + order + orders/trades + pnl (stacked, tabs) -->
+      <aside class="side">
+        <nav class="tabs">
+          <button class="tab active" data-tab="trade">Trade</button>
+          <button class="tab" data-tab="orders">Orders &amp; Trades</button>
+          <button class="tab" data-tab="pnl">P&amp;L</button>
+        </nav>
+
+        <!-- TRADE TAB -->
+        <section class="tab-panel active" data-panel="trade">
+          <div class="detail-head">
+            <div>
+              <div class="detail-ticker" id="detail-ticker">—</div>
+              <div class="detail-name" id="detail-name">Select a stock</div>
+            </div>
+            <div class="detail-price" id="detail-price">—</div>
+          </div>
+          <div class="detail-profile" id="detail-profile"></div>
+          <canvas id="price-chart" class="price-chart" height="160"></canvas>
+
+          <form id="order-form" class="order-form">
+            <div class="seg" id="side-seg">
+              <button type="button" data-side="buy" class="seg-btn active buy">Buy</button>
+              <button type="button" data-side="sell" class="seg-btn sell">Sell</button>
+            </div>
+            <div class="seg" id="type-seg">
+              <button type="button" data-type="market" class="seg-btn active">Market</button>
+              <button type="button" data-type="limit" class="seg-btn">Limit</button>
+            </div>
+            <div class="quote-line">
+              <span>Bid <b id="q-bid">—</b></span>
+              <span>Ask <b id="q-ask">—</b></span>
+              <span>Pos <b id="q-pos">0</b></span>
+            </div>
+            <label class="field">
+              <span>Quantity</span>
+              <input id="order-qty" type="number" min="1" step="1" value="100" />
+            </label>
+            <label class="field hidden" id="limit-field">
+              <span>Limit Price</span>
+              <input id="order-limit" type="number" min="0" step="0.01" />
+            </label>
+            <div class="estimate" id="order-estimate">Est. —</div>
+            <div class="warn" id="order-warn"></div>
+            <button type="submit" class="btn-primary" id="order-submit">Place Buy Order</button>
+            <div class="feedback" id="order-feedback"></div>
+          </form>
+        </section>
+
+        <!-- ORDERS & TRADES TAB -->
+        <section class="tab-panel" data-panel="orders">
+          <h3>Open Orders</h3>
+          <div id="open-orders" class="list"></div>
+          <h3>Filled Trades</h3>
+          <div id="trades-list" class="list"></div>
+        </section>
+
+        <!-- PNL TAB -->
+        <section class="tab-panel" data-panel="pnl">
+          <div class="pnl-cards" id="pnl-cards"></div>
+          <canvas id="equity-chart" class="price-chart" height="180"></canvas>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Advance control bar -->
+    <footer class="advance-bar">
+      <div class="advance-info" id="advance-info">—</div>
+      <button id="btn-advance" class="btn-advance">Advance to Next Day</button>
+    </footer>
+  </section>
+
+  <!-- ==================== END-OF-SESSION MODAL ==================== -->
+  <div id="result-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="result-title">Session Complete</h2>
+      <div id="result-body" class="result-body"></div>
+      <div class="modal-actions">
+        <button id="btn-play-again" class="btn-primary">Play Again</button>
+        <button id="btn-close-result" class="btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

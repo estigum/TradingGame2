@@ -1,0 +1,1402 @@
+[
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SSXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 355.97,
+    "bid": 355.94,
+    "ask": 356,
+    "volume": 1590694,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "OSXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 291.03000000000003,
+    "bid": 290.96,
+    "ask": 291.1,
+    "volume": 7022867,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "NLXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 265.27,
+    "bid": 265.17,
+    "ask": 265.37,
+    "volume": 6915203,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PTXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 253.44,
+    "bid": 253.37,
+    "ask": 253.51000000000002,
+    "volume": 6377514,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BTXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 212.93,
+    "bid": 212.85,
+    "ask": 213.01,
+    "volume": 1569967,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GHXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 195.78,
+    "bid": 195.72,
+    "ask": 195.84,
+    "volume": 1659270,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "QAXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 188.35,
+    "bid": 188.31,
+    "ask": 188.39000000000001,
+    "volume": 8924279,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VDXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 168.52,
+    "bid": 168.49,
+    "ask": 168.55,
+    "volume": 9251273,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CCXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 150.18,
+    "bid": 150.13,
+    "ask": 150.23,
+    "volume": 6008814,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CPXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 138.27,
+    "bid": 138.25,
+    "ask": 138.29,
+    "volume": 2776823,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "IIXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 142.68,
+    "bid": 142.63,
+    "ask": 142.73,
+    "volume": 3645826,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HGXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 145.93,
+    "bid": 145.91,
+    "ask": 145.95000000000002,
+    "volume": 4310795,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "MIXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 125.42,
+    "bid": 125.38000000000001,
+    "ask": 125.46000000000001,
+    "volume": 3073332,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "NSXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 118.9,
+    "bid": 118.88,
+    "ask": 118.92,
+    "volume": 6088384,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VPXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 102.47,
+    "bid": 102.45,
+    "ask": 102.49000000000001,
+    "volume": 2781298,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BPXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 85.68,
+    "bid": 85.67,
+    "ask": 85.69,
+    "volume": 6020358,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SBXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 84.92,
+    "bid": 84.91,
+    "ask": 84.93,
+    "volume": 3456547,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 84.88,
+    "bid": 84.86,
+    "ask": 84.9,
+    "volume": 2661241,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "QSXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 68.22,
+    "bid": 68.22,
+    "ask": 68.22,
+    "volume": 2239774,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 61.45,
+    "bid": 61.44,
+    "ask": 61.46,
+    "volume": 897676,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GMXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 66.97,
+    "bid": 66.96000000000001,
+    "ask": 66.98,
+    "volume": 1634313,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BMXB",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 64.06,
+    "bid": 64.04,
+    "ask": 64.08,
+    "volume": 588959,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "IHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 58.86,
+    "bid": 58.85,
+    "ask": 58.870000000000005,
+    "volume": 1336386,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CEXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 58.730000000000004,
+    "bid": 58.71,
+    "ask": 58.75,
+    "volume": 2511343,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BLXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 59.19,
+    "bid": 59.17,
+    "ask": 59.21,
+    "volume": 1067108,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "EBXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 51.52,
+    "bid": 51.51,
+    "ask": 51.53,
+    "volume": 3918696,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "NSXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 51.7,
+    "bid": 51.7,
+    "ask": 51.7,
+    "volume": 4498937,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PFXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 51.92,
+    "bid": 51.92,
+    "ask": 51.92,
+    "volume": 2949231,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 44.63,
+    "bid": 44.62,
+    "ask": 44.64,
+    "volume": 3292758,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VEXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 38.45,
+    "bid": 38.44,
+    "ask": 38.46,
+    "volume": 2793414,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CHXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 315.81,
+    "bid": 315.7,
+    "ask": 315.92,
+    "volume": 881272,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GTXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 37.21,
+    "bid": 37.21,
+    "ask": 37.21,
+    "volume": 2299376,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CEXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 42.77,
+    "bid": 42.76,
+    "ask": 42.78,
+    "volume": 2663728,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VGXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 36.18,
+    "bid": 36.17,
+    "ask": 36.19,
+    "volume": 1211144,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HPXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 271.71,
+    "bid": 271.68,
+    "ask": 271.74,
+    "volume": 397525,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 241.39000000000001,
+    "bid": 241.31,
+    "ask": 241.47,
+    "volume": 1294170,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 35.21,
+    "bid": 35.21,
+    "ask": 35.21,
+    "volume": 4220123,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "IHXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 241.35,
+    "bid": 241.33,
+    "ask": 241.37,
+    "volume": 1265478,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "IBXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 178.73,
+    "bid": 178.70000000000002,
+    "ask": 178.76,
+    "volume": 1661281,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SHXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 176.11,
+    "bid": 176.05,
+    "ask": 176.17000000000002,
+    "volume": 2067857,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PBXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 155.76,
+    "bid": 155.71,
+    "ask": 155.81,
+    "volume": 1181606,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PDXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 18.96,
+    "bid": 18.95,
+    "ask": 18.97,
+    "volume": 3271668,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "LSXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 143.29,
+    "bid": 143.23,
+    "ask": 143.35,
+    "volume": 1255586,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BGXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 126.10000000000001,
+    "bid": 126.08,
+    "ask": 126.12,
+    "volume": 516075,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HOXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 16.88,
+    "bid": 16.88,
+    "ask": 16.88,
+    "volume": 5415508,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "large"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "MPXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 114.31,
+    "bid": 114.29,
+    "ask": 114.33,
+    "volume": 445063,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "IMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 100.73,
+    "bid": 100.71000000000001,
+    "ask": 100.75,
+    "volume": 1196497,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "TDXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 92.38,
+    "bid": 92.37,
+    "ask": 92.39,
+    "volume": 2047460,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HBXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 78.19,
+    "bid": 78.17,
+    "ask": 78.21000000000001,
+    "volume": 1966444,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SFXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 69.42,
+    "bid": 69.4,
+    "ask": 69.44,
+    "volume": 461260,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "QDXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 367.89,
+    "bid": 367.75,
+    "ask": 368.03000000000003,
+    "volume": 1218356,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PSXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 378.01,
+    "bid": 377.87,
+    "ask": 378.15000000000003,
+    "volume": 682344,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HRXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 62.77,
+    "bid": 62.76,
+    "ask": 62.78,
+    "volume": 1903890,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "OCXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 334.72,
+    "bid": 334.64,
+    "ask": 334.8,
+    "volume": 1170902,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GPXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 62.75,
+    "bid": 62.730000000000004,
+    "ask": 62.77,
+    "volume": 403911,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "NRXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 55,
+    "bid": 55,
+    "ask": 55,
+    "volume": 1554881,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "AHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 48.9,
+    "bid": 48.89,
+    "ask": 48.910000000000004,
+    "volume": 1531822,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "AMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 44.71,
+    "bid": 44.69,
+    "ask": 44.730000000000004,
+    "volume": 968871,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PAXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 311.46,
+    "bid": 311.42,
+    "ask": 311.5,
+    "volume": 1303740,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VLXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 45.18,
+    "bid": 45.18,
+    "ask": 45.18,
+    "volume": 1065517,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VNXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 246.08,
+    "bid": 246.03,
+    "ask": 246.13,
+    "volume": 961172,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PNXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 247.02,
+    "bid": 246.92000000000002,
+    "ask": 247.12,
+    "volume": 950170,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BRXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 36.550000000000004,
+    "bid": 36.550000000000004,
+    "ask": 36.550000000000004,
+    "volume": 1263701,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "KFXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 36.21,
+    "bid": 36.2,
+    "ask": 36.22,
+    "volume": 1075581,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BRXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 39.730000000000004,
+    "bid": 39.72,
+    "ask": 39.74,
+    "volume": 1300107,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CDXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 225.06,
+    "bid": 224.98000000000002,
+    "ask": 225.14000000000001,
+    "volume": 759750,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GPXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 209.07,
+    "bid": 209.01,
+    "ask": 209.13,
+    "volume": 476054,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CTXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 210.51,
+    "bid": 210.49,
+    "ask": 210.53,
+    "volume": 1128102,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BMXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 34.18,
+    "bid": 34.18,
+    "ask": 34.18,
+    "volume": 779631,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "ANXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 30.45,
+    "bid": 30.45,
+    "ask": 30.45,
+    "volume": 1487409,
+    "meta": {
+      "sector": "technology",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "EHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 183.45000000000002,
+    "bid": 183.42000000000002,
+    "ask": 183.48,
+    "volume": 383064,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "MCXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 175.57,
+    "bid": 175.54,
+    "ask": 175.6,
+    "volume": 1497010,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PGXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 169.42000000000002,
+    "bid": 169.37,
+    "ask": 169.47,
+    "volume": 505944,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CTXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 174.79,
+    "bid": 174.73,
+    "ask": 174.85,
+    "volume": 750052,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SUXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 176.52,
+    "bid": 176.49,
+    "ask": 176.55,
+    "volume": 437355,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PGXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 173.95000000000002,
+    "bid": 173.92000000000002,
+    "ask": 173.98,
+    "volume": 646183,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SIXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 170.15,
+    "bid": 170.12,
+    "ask": 170.18,
+    "volume": 841380,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HDXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 148.45000000000002,
+    "bid": 148.4,
+    "ask": 148.5,
+    "volume": 773249,
+    "meta": {
+      "sector": "consumer_staples",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "APXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 131.62,
+    "bid": 131.57,
+    "ask": 131.67000000000002,
+    "volume": 901619,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BRXB",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 143.87,
+    "bid": 143.86,
+    "ask": 143.88,
+    "volume": 1173366,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "EEXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 143.66,
+    "bid": 143.65,
+    "ask": 143.67000000000002,
+    "volume": 1427176,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "EEXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 119.96000000000001,
+    "bid": 119.93,
+    "ask": 119.99000000000001,
+    "volume": 1197674,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BEXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 111.99000000000001,
+    "bid": 111.96000000000001,
+    "ask": 112.02,
+    "volume": 417130,
+    "meta": {
+      "sector": "utilities",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "VFXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 114.93,
+    "bid": 114.89,
+    "ask": 114.97,
+    "volume": 1129943,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "CFXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 20.67,
+    "bid": 20.66,
+    "ask": 20.68,
+    "volume": 1620210,
+    "meta": {
+      "sector": "financials",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BPXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 16.86,
+    "bid": 16.85,
+    "ask": 16.87,
+    "volume": 1861578,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "mid"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 105.15,
+    "bid": 105.12,
+    "ask": 105.18,
+    "volume": 527232,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BEXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 100.09,
+    "bid": 100.05,
+    "ask": 100.13,
+    "volume": 1367049,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "KMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 112.10000000000001,
+    "bid": 112.09,
+    "ask": 112.11,
+    "volume": 398777,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BAXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 93.42,
+    "bid": 93.39,
+    "ask": 93.45,
+    "volume": 1083816,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "BLXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 89.14,
+    "bid": 89.13,
+    "ask": 89.15,
+    "volume": 1182953,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 88.52,
+    "bid": 88.49,
+    "ask": 88.55,
+    "volume": 325023,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "MMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 78.65,
+    "bid": 78.64,
+    "ask": 78.66,
+    "volume": 546224,
+    "meta": {
+      "sector": "healthcare",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 85.2,
+    "bid": 85.17,
+    "ask": 85.23,
+    "volume": 625489,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "NMXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 72,
+    "bid": 71.98,
+    "ask": 72.02,
+    "volume": 797944,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "SHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 78.85000000000001,
+    "bid": 78.82000000000001,
+    "ask": 78.88,
+    "volume": 585943,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "PEXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 56.13,
+    "bid": 56.120000000000005,
+    "ask": 56.14,
+    "volume": 742557,
+    "meta": {
+      "sector": "energy",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "KHXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 62.58,
+    "bid": 62.56,
+    "ask": 62.6,
+    "volume": 444222,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "GIXX",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 57.92,
+    "bid": 57.9,
+    "ask": 57.94,
+    "volume": 288412,
+    "meta": {
+      "sector": "industrials",
+      "size_tier": "small"
+    }
+  },
+  {
+    "instrumentType": "equity",
+    "instrumentId": "HBXA",
+    "game_day": 0,
+    "timestamp": "2026-11-22T00:00:00.000Z",
+    "price": 33.92,
+    "bid": 33.910000000000004,
+    "ask": 33.93,
+    "volume": 987975,
+    "meta": {
+      "sector": "consumer_discretionary",
+      "size_tier": "small"
+    }
+  }
+]

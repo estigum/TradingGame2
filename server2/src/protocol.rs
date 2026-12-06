@@ -1,0 +1,212 @@
+//! WebSocket message protocol between the browser client and the Rust server.
+//!
+//! Every message is JSON of the form `{ "type": "...", "payload": ... }`.
+//! The client sends `ClientMessage`, the server replies with `ServerMessage`.
+//! The server is the single source of truth: the client only ever asks
+//! "what is true right now?" or "please do this".
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// A request from the client.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ClientMessage {
+    #[serde(rename = "type")]
+    pub msg_type: String,
+    #[serde(default)]
+    pub payload: Value,
+    /// Optional client-chosen id echoed back on the reply (for request/response pairing).
+    #[serde(default)]
+    pub request_id: Option<String>,
+}
+
+// ------------------------- request payloads -------------------------------
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct LoginPayload {
+    pub username: String,
+    #[serde(default)]
+    pub password: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StartSessionPayload {
+    #[serde(default)]
+    pub starting_cash: Option<f64>,
+    #[serde(default)]
+    pub days_per_session: Option<i64>,
+    #[serde(default)]
+    pub start_day: Option<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SessionIdPayload {
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct HistoryPayload {
+    pub session_id: String,
+    pub instrument_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PlaceOrderPayload {
+    pub session_id: String,
+    pub instrument_id: String,
+    pub side: String,       // "buy" | "sell"
+    #[serde(default = "default_order_type")]
+    pub order_type: String, // "market" | "limit"
+    pub quantity: f64,
+    #[serde(default)]
+    pub limit_price: Option<f64>,
+}
+
+fn default_order_type() -> String {
+    "market".to_string()
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CancelOrderPayload {
+    pub session_id: String,
+    pub order_id: String,
+}
+
+// ------------------------- server responses -------------------------------
+
+/// A bar the client is allowed to see, joined with company metadata for display.
+#[derive(Debug, Clone, Serialize)]
+pub struct MarketRow {
+    pub instrument_id: String,
+    pub name: String,
+    pub sector: String,
+    pub size_tier: Option<String>,
+    pub price: f64,
+    pub bid: f64,
+    pub ask: f64,
+    pub volume: Option<f64>,
+    pub position_qty: f64,
+    pub avg_cost: f64,
+    pub market_value: f64,
+    pub unrealized_pnl: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SessionState {
+    pub session_id: String,
+    pub username: String,
+    pub starting_cash: f64,
+    pub cash: f64,
+    pub start_day: i64,
+    pub days_per_session: i64,
+    pub current_day: i64,
+    pub days_remaining: i64,
+    pub status: String,
+    pub last_available_day: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PortfolioState {
+    pub cash: f64,
+    pub position_value: f64,
+    pub equity: f64,
+    pub pnl: f64,
+    pub pnl_pct: f64,
+}
+
+/// All responses the server can send.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", content = "data")]
+pub enum ServerMessage {
+    /// Echoed greeting on connect.
+    Welcome { message: String },
+    /// Successful login with identity + list of prior sessions.
+    LoginOk {
+        user_id: String,
+        username: String,
+        display_name: String,
+        sessions: Vec<SessionState>,
+    },
+    /// A brand new session was created and is now active.
+    SessionStarted {
+        session: SessionState,
+        market: Vec<MarketRow>,
+        portfolio: PortfolioState,
+    },
+    /// Full snapshot: session + visible market + portfolio. Sent on open / day change.
+    Snapshot {
+        session: SessionState,
+        market: Vec<MarketRow>,
+        portfolio: PortfolioState,
+    },
+    /// Visible price history for one instrument (only up to current day).
+    History {
+        instrument_id: String,
+        current_day: i64,
+        bars: Vec<HistoryBar>,
+    },
+    /// Result of an order request.
+    OrderResult {
+        status: String, // "filled" | "open" | "rejected"
+        message: String,
+        order: Option<serde_json::Value>,
+        trade: Option<serde_json::Value>,
+        session: SessionState,
+        portfolio: PortfolioState,
+        market: Vec<MarketRow>,
+    },
+    /// Open orders + filled trades for the session.
+    OrdersAndTrades {
+        orders: Vec<serde_json::Value>,
+        trades: Vec<serde_json::Value>,
+    },
+    /// The day advanced. New snapshot after the step.
+    DayAdvanced {
+        session: SessionState,
+        market: Vec<MarketRow>,
+        portfolio: PortfolioState,
+        completed: bool,
+        result: Option<SessionResultData>,
+    },
+    /// P&L equity curve for the session.
+    PnlHistory { points: Vec<PnlPoint> },
+    /// A summary of a completed session.
+    SessionResult {
+        session_id: String,
+        starting_cash: f64,
+        final_equity: f64,
+        pnl: f64,
+        pnl_pct: f64,
+        days_played: i64,
+        max_drawdown: f64,
+    },
+    /// A generic error reply.
+    Error { message: String },
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SessionResultData {
+    pub session_id: String,
+    pub starting_cash: f64,
+    pub final_equity: f64,
+    pub pnl: f64,
+    pub pnl_pct: f64,
+    pub days_played: i64,
+    pub max_drawdown: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct HistoryBar {
+    pub game_day: i64,
+    pub price: f64,
+    pub bid: f64,
+    pub ask: f64,
+    pub volume: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PnlPoint {
+    pub game_day: i64,
+    pub equity: f64,
+    pub pnl: f64,
+}

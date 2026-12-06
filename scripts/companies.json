@@ -1,0 +1,1002 @@
+[
+  {
+    "ticker": "SSXX",
+    "name": "Stratos Systems",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.45,
+    "avg_volume": 2640000,
+    "market_cap": 300140000000
+  },
+  {
+    "ticker": "OSXX",
+    "name": "Orbital Systems",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.52,
+    "avg_volume": 6460000,
+    "market_cap": 242970000000
+  },
+  {
+    "ticker": "NLXX",
+    "name": "Nimbus Labs",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.44,
+    "avg_volume": 8820000,
+    "market_cap": 239150000000
+  },
+  {
+    "ticker": "PTXX",
+    "name": "Photon Technologies",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.49,
+    "avg_volume": 5060000,
+    "market_cap": 208620000000
+  },
+  {
+    "ticker": "BTXX",
+    "name": "Biovera Therapeutics",
+    "sector": "healthcare",
+    "size_tier": "large",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.7,
+    "avg_volume": 1200000,
+    "market_cap": 199800000000
+  },
+  {
+    "ticker": "GHXA",
+    "name": "Genova Health",
+    "sector": "healthcare",
+    "size_tier": "large",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.86,
+    "avg_volume": 1360000,
+    "market_cap": 177010000000
+  },
+  {
+    "ticker": "QAXX",
+    "name": "Quanta Analytics",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.22,
+    "avg_volume": 6780000,
+    "market_cap": 156830000000
+  },
+  {
+    "ticker": "VDXX",
+    "name": "Vertex Dynamics",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.49,
+    "avg_volume": 7590000,
+    "market_cap": 146210000000
+  },
+  {
+    "ticker": "CCXX",
+    "name": "Crestline Capital",
+    "sector": "financials",
+    "size_tier": "large",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.08,
+    "avg_volume": 5930000,
+    "market_cap": 137710000000
+  },
+  {
+    "ticker": "CPXX",
+    "name": "Clearspring Products",
+    "sector": "consumer_staples",
+    "size_tier": "large",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.75,
+    "avg_volume": 2070000,
+    "market_cap": 137520000000
+  },
+  {
+    "ticker": "IIXX",
+    "name": "Ironwood Insurance",
+    "sector": "financials",
+    "size_tier": "large",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.02,
+    "avg_volume": 5180000,
+    "market_cap": 125500000000
+  },
+  {
+    "ticker": "HGXX",
+    "name": "Harvest Grocers",
+    "sector": "consumer_staples",
+    "size_tier": "large",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.57,
+    "avg_volume": 3090000,
+    "market_cap": 123470000000
+  },
+  {
+    "ticker": "MIXX",
+    "name": "Meridian Insurance",
+    "sector": "financials",
+    "size_tier": "large",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.01,
+    "avg_volume": 4300000,
+    "market_cap": 118600000000
+  },
+  {
+    "ticker": "NSXX",
+    "name": "Nimbus Systems",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.17,
+    "avg_volume": 5890000,
+    "market_cap": 107440000000
+  },
+  {
+    "ticker": "VPXX",
+    "name": "Vitalis Pharma",
+    "sector": "healthcare",
+    "size_tier": "large",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.85,
+    "avg_volume": 3760000,
+    "market_cap": 88460000000
+  },
+  {
+    "ticker": "BPXX",
+    "name": "Basin Petroleum",
+    "sector": "energy",
+    "size_tier": "large",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.41,
+    "avg_volume": 5380000,
+    "market_cap": 79700000000
+  },
+  {
+    "ticker": "SBXX",
+    "name": "Stonebridge Bank",
+    "sector": "financials",
+    "size_tier": "large",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.3,
+    "avg_volume": 2710000,
+    "market_cap": 76520000000
+  },
+  {
+    "ticker": "HMXX",
+    "name": "Harbor Motors",
+    "sector": "consumer_discretionary",
+    "size_tier": "large",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.21,
+    "avg_volume": 3360000,
+    "market_cap": 76200000000
+  },
+  {
+    "ticker": "QSXX",
+    "name": "Quanta Systems",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.24,
+    "avg_volume": 2100000,
+    "market_cap": 66860000000
+  },
+  {
+    "ticker": "GMXX",
+    "name": "Granite Machinery",
+    "sector": "industrials",
+    "size_tier": "large",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.14,
+    "avg_volume": 1180000,
+    "market_cap": 58030000000
+  },
+  {
+    "ticker": "GMXA",
+    "name": "Genova Medical",
+    "sector": "healthcare",
+    "size_tier": "large",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.95,
+    "avg_volume": 2540000,
+    "market_cap": 56190000000
+  },
+  {
+    "ticker": "BMXB",
+    "name": "Bastion Manufacturing",
+    "sector": "industrials",
+    "size_tier": "large",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.3,
+    "avg_volume": 960000,
+    "market_cap": 56030000000
+  },
+  {
+    "ticker": "IHXX",
+    "name": "Ironside Heavy",
+    "sector": "industrials",
+    "size_tier": "large",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.17,
+    "avg_volume": 1110000,
+    "market_cap": 55850000000
+  },
+  {
+    "ticker": "CEXA",
+    "name": "Current Electric",
+    "sector": "utilities",
+    "size_tier": "large",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.53,
+    "avg_volume": 2180000,
+    "market_cap": 49970000000
+  },
+  {
+    "ticker": "BLXA",
+    "name": "Beacon Leisure",
+    "sector": "consumer_discretionary",
+    "size_tier": "large",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.05,
+    "avg_volume": 1710000,
+    "market_cap": 49750000000
+  },
+  {
+    "ticker": "EBXX",
+    "name": "Evergreen Brands",
+    "sector": "consumer_staples",
+    "size_tier": "large",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.68,
+    "avg_volume": 3090000,
+    "market_cap": 46750000000
+  },
+  {
+    "ticker": "NSXA",
+    "name": "Nexa Systems",
+    "sector": "technology",
+    "size_tier": "large",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.57,
+    "avg_volume": 3740000,
+    "market_cap": 42770000000
+  },
+  {
+    "ticker": "PFXX",
+    "name": "Provision Foods",
+    "sector": "consumer_staples",
+    "size_tier": "large",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.74,
+    "avg_volume": 2540000,
+    "market_cap": 42530000000
+  },
+  {
+    "ticker": "VHXX",
+    "name": "Vitalis Health",
+    "sector": "healthcare",
+    "size_tier": "large",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.77,
+    "avg_volume": 3020000,
+    "market_cap": 41190000000
+  },
+  {
+    "ticker": "VEXX",
+    "name": "Voltara Electric",
+    "sector": "utilities",
+    "size_tier": "large",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.51,
+    "avg_volume": 2250000,
+    "market_cap": 38330000000
+  },
+  {
+    "ticker": "CHXA",
+    "name": "Cura Health",
+    "sector": "healthcare",
+    "size_tier": "mid",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 1.09,
+    "avg_volume": 690000,
+    "market_cap": 36890000000
+  },
+  {
+    "ticker": "GTXX",
+    "name": "Genova Therapeutics",
+    "sector": "healthcare",
+    "size_tier": "large",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.73,
+    "avg_volume": 3700000,
+    "market_cap": 36120000000
+  },
+  {
+    "ticker": "CEXX",
+    "name": "Cinder Energy",
+    "sector": "energy",
+    "size_tier": "large",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.41,
+    "avg_volume": 2550000,
+    "market_cap": 35880000000
+  },
+  {
+    "ticker": "VGXX",
+    "name": "Voltara Grid",
+    "sector": "utilities",
+    "size_tier": "large",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.68,
+    "avg_volume": 1760000,
+    "market_cap": 35050000000
+  },
+  {
+    "ticker": "HPXX",
+    "name": "Helix Pharma",
+    "sector": "healthcare",
+    "size_tier": "mid",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 1.06,
+    "avg_volume": 650000,
+    "market_cap": 31050000000
+  },
+  {
+    "ticker": "CHXX",
+    "name": "Crestline Holdings",
+    "sector": "financials",
+    "size_tier": "mid",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.11,
+    "avg_volume": 1860000,
+    "market_cap": 30330000000
+  },
+  {
+    "ticker": "VMXX",
+    "name": "Verdant Motors",
+    "sector": "consumer_discretionary",
+    "size_tier": "large",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.37,
+    "avg_volume": 5280000,
+    "market_cap": 29810000000
+  },
+  {
+    "ticker": "IHXA",
+    "name": "Ironwood Holdings",
+    "sector": "financials",
+    "size_tier": "mid",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.1,
+    "avg_volume": 2030000,
+    "market_cap": 26650000000
+  },
+  {
+    "ticker": "IBXX",
+    "name": "Ironwood Bank",
+    "sector": "financials",
+    "size_tier": "mid",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.12,
+    "avg_volume": 1510000,
+    "market_cap": 22060000000
+  },
+  {
+    "ticker": "SHXA",
+    "name": "Stonebridge Holdings",
+    "sector": "financials",
+    "size_tier": "mid",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.12,
+    "avg_volume": 1750000,
+    "market_cap": 21460000000
+  },
+  {
+    "ticker": "PBXX",
+    "name": "Pureline Brands",
+    "sector": "consumer_staples",
+    "size_tier": "mid",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.82,
+    "avg_volume": 1040000,
+    "market_cap": 20040000000
+  },
+  {
+    "ticker": "PDXX",
+    "name": "Provision Dairy",
+    "sector": "consumer_staples",
+    "size_tier": "large",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.77,
+    "avg_volume": 3170000,
+    "market_cap": 18360000000
+  },
+  {
+    "ticker": "LSXX",
+    "name": "Lumen Systems",
+    "sector": "technology",
+    "size_tier": "mid",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.2,
+    "avg_volume": 1830000,
+    "market_cap": 18190000000
+  },
+  {
+    "ticker": "BGXX",
+    "name": "Bluepeak Grid",
+    "sector": "utilities",
+    "size_tier": "mid",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.38,
+    "avg_volume": 450000,
+    "market_cap": 15740000000
+  },
+  {
+    "ticker": "HOXX",
+    "name": "Harbor Outfitters",
+    "sector": "consumer_discretionary",
+    "size_tier": "large",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.28,
+    "avg_volume": 4560000,
+    "market_cap": 15360000000
+  },
+  {
+    "ticker": "MPXX",
+    "name": "Meridian Power",
+    "sector": "utilities",
+    "size_tier": "mid",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.68,
+    "avg_volume": 410000,
+    "market_cap": 14590000000
+  },
+  {
+    "ticker": "IMXX",
+    "name": "Ironside Materials",
+    "sector": "industrials",
+    "size_tier": "mid",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.26,
+    "avg_volume": 920000,
+    "market_cap": 11250000000
+  },
+  {
+    "ticker": "TDXX",
+    "name": "Terra Drilling",
+    "sector": "energy",
+    "size_tier": "mid",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.22,
+    "avg_volume": 2330000,
+    "market_cap": 10180000000
+  },
+  {
+    "ticker": "HBXX",
+    "name": "Halcyon Beverages",
+    "sector": "consumer_discretionary",
+    "size_tier": "mid",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.06,
+    "avg_volume": 1610000,
+    "market_cap": 9660000000
+  },
+  {
+    "ticker": "SFXX",
+    "name": "Steelworks Fabrication",
+    "sector": "industrials",
+    "size_tier": "mid",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1,
+    "avg_volume": 510000,
+    "market_cap": 8630000000
+  },
+  {
+    "ticker": "QDXX",
+    "name": "Quanta Dynamics",
+    "sector": "technology",
+    "size_tier": "small",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.51,
+    "avg_volume": 1110000,
+    "market_cap": 7800000000
+  },
+  {
+    "ticker": "PSXX",
+    "name": "Photon Systems",
+    "sector": "technology",
+    "size_tier": "small",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.4,
+    "avg_volume": 1100000,
+    "market_cap": 7350000000
+  },
+  {
+    "ticker": "HRXX",
+    "name": "Harbor Retail",
+    "sector": "consumer_discretionary",
+    "size_tier": "mid",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.07,
+    "avg_volume": 1590000,
+    "market_cap": 7320000000
+  },
+  {
+    "ticker": "OCXX",
+    "name": "Orbital Cloud",
+    "sector": "technology",
+    "size_tier": "small",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.6,
+    "avg_volume": 1060000,
+    "market_cap": 6920000000
+  },
+  {
+    "ticker": "GPXA",
+    "name": "Gridline Power",
+    "sector": "utilities",
+    "size_tier": "mid",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.4,
+    "avg_volume": 650000,
+    "market_cap": 6910000000
+  },
+  {
+    "ticker": "NRXX",
+    "name": "Northwind Retail",
+    "sector": "consumer_discretionary",
+    "size_tier": "mid",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.11,
+    "avg_volume": 1490000,
+    "market_cap": 6870000000
+  },
+  {
+    "ticker": "AHXX",
+    "name": "Alder Holdings",
+    "sector": "financials",
+    "size_tier": "mid",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.03,
+    "avg_volume": 2070000,
+    "market_cap": 6380000000
+  },
+  {
+    "ticker": "AMXX",
+    "name": "Atlas Materials",
+    "sector": "industrials",
+    "size_tier": "mid",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.06,
+    "avg_volume": 740000,
+    "market_cap": 5890000000
+  },
+  {
+    "ticker": "PAXX",
+    "name": "Photon Analytics",
+    "sector": "technology",
+    "size_tier": "small",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.11,
+    "avg_volume": 1120000,
+    "market_cap": 5880000000
+  },
+  {
+    "ticker": "VLXX",
+    "name": "Verdant Leisure",
+    "sector": "consumer_discretionary",
+    "size_tier": "mid",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1,
+    "avg_volume": 1580000,
+    "market_cap": 5150000000
+  },
+  {
+    "ticker": "VNXX",
+    "name": "Vertex Networks",
+    "sector": "technology",
+    "size_tier": "small",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.37,
+    "avg_volume": 1070000,
+    "market_cap": 4900000000
+  },
+  {
+    "ticker": "PNXX",
+    "name": "Photon Networks",
+    "sector": "technology",
+    "size_tier": "small",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.52,
+    "avg_volume": 1110000,
+    "market_cap": 4780000000
+  },
+  {
+    "ticker": "BRXA",
+    "name": "Blackridge Resources",
+    "sector": "energy",
+    "size_tier": "mid",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.06,
+    "avg_volume": 1650000,
+    "market_cap": 4610000000
+  },
+  {
+    "ticker": "KFXX",
+    "name": "Keystone Fabrication",
+    "sector": "industrials",
+    "size_tier": "mid",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.24,
+    "avg_volume": 980000,
+    "market_cap": 4580000000
+  },
+  {
+    "ticker": "BRXX",
+    "name": "Beacon Retail",
+    "sector": "consumer_discretionary",
+    "size_tier": "mid",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.11,
+    "avg_volume": 1000000,
+    "market_cap": 4500000000
+  },
+  {
+    "ticker": "CDXX",
+    "name": "Cura Diagnostics",
+    "sector": "healthcare",
+    "size_tier": "small",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.96,
+    "avg_volume": 560000,
+    "market_cap": 4490000000
+  },
+  {
+    "ticker": "GPXX",
+    "name": "Genova Pharma",
+    "sector": "healthcare",
+    "size_tier": "small",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 1.08,
+    "avg_volume": 550000,
+    "market_cap": 4250000000
+  },
+  {
+    "ticker": "CTXX",
+    "name": "Cipher Technologies",
+    "sector": "technology",
+    "size_tier": "small",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.42,
+    "avg_volume": 1050000,
+    "market_cap": 4050000000
+  },
+  {
+    "ticker": "BMXA",
+    "name": "Bastion Machinery",
+    "sector": "industrials",
+    "size_tier": "mid",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.04,
+    "avg_volume": 710000,
+    "market_cap": 4040000000
+  },
+  {
+    "ticker": "ANXX",
+    "name": "Axiom Networks",
+    "sector": "technology",
+    "size_tier": "mid",
+    "profile": "High-growth technology firm; sensitive to rate expectations and product cycles.",
+    "beta": 1.56,
+    "avg_volume": 1580000,
+    "market_cap": 3850000000
+  },
+  {
+    "ticker": "EHXX",
+    "name": "Evergreen Household",
+    "sector": "consumer_staples",
+    "size_tier": "small",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.72,
+    "avg_volume": 510000,
+    "market_cap": 3770000000
+  },
+  {
+    "ticker": "MCXX",
+    "name": "Meridian Capital",
+    "sector": "financials",
+    "size_tier": "small",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.11,
+    "avg_volume": 1120000,
+    "market_cap": 3520000000
+  },
+  {
+    "ticker": "PGXX",
+    "name": "Pureline Grocers",
+    "sector": "consumer_staples",
+    "size_tier": "small",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.82,
+    "avg_volume": 530000,
+    "market_cap": 3480000000
+  },
+  {
+    "ticker": "CTXA",
+    "name": "Cura Therapeutics",
+    "sector": "healthcare",
+    "size_tier": "small",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.74,
+    "avg_volume": 560000,
+    "market_cap": 3430000000
+  },
+  {
+    "ticker": "SUXX",
+    "name": "Sunvale Utilities",
+    "sector": "utilities",
+    "size_tier": "small",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.39,
+    "avg_volume": 320000,
+    "market_cap": 3310000000
+  },
+  {
+    "ticker": "PGXA",
+    "name": "Provision Grocers",
+    "sector": "consumer_staples",
+    "size_tier": "small",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.84,
+    "avg_volume": 550000,
+    "market_cap": 3220000000
+  },
+  {
+    "ticker": "SIXX",
+    "name": "Stonebridge Insurance",
+    "sector": "financials",
+    "size_tier": "small",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.28,
+    "avg_volume": 1110000,
+    "market_cap": 3170000000
+  },
+  {
+    "ticker": "HDXX",
+    "name": "Harvest Dairy",
+    "sector": "consumer_staples",
+    "size_tier": "small",
+    "profile": "Defensive staples maker; low beta, steady demand across cycles.",
+    "beta": 0.82,
+    "avg_volume": 560000,
+    "market_cap": 3030000000
+  },
+  {
+    "ticker": "APXX",
+    "name": "Alder Partners",
+    "sector": "financials",
+    "size_tier": "small",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.36,
+    "avg_volume": 1070000,
+    "market_cap": 2850000000
+  },
+  {
+    "ticker": "BRXB",
+    "name": "Basin Resources",
+    "sector": "energy",
+    "size_tier": "small",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.37,
+    "avg_volume": 1070000,
+    "market_cap": 2830000000
+  },
+  {
+    "ticker": "EEXX",
+    "name": "Ember Exploration",
+    "sector": "energy",
+    "size_tier": "small",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.38,
+    "avg_volume": 1070000,
+    "market_cap": 2680000000
+  },
+  {
+    "ticker": "EEXA",
+    "name": "Ember Energy",
+    "sector": "energy",
+    "size_tier": "small",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.01,
+    "avg_volume": 1040000,
+    "market_cap": 2520000000
+  },
+  {
+    "ticker": "BEXA",
+    "name": "Bluepeak Electric",
+    "sector": "utilities",
+    "size_tier": "small",
+    "profile": "Regulated utility; bond-proxy, low beta, rate-sensitive.",
+    "beta": 0.51,
+    "avg_volume": 320000,
+    "market_cap": 2440000000
+  },
+  {
+    "ticker": "VFXX",
+    "name": "Vantage Financial",
+    "sector": "financials",
+    "size_tier": "small",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.38,
+    "avg_volume": 1110000,
+    "market_cap": 2400000000
+  },
+  {
+    "ticker": "CFXX",
+    "name": "Crestline Financial",
+    "sector": "financials",
+    "size_tier": "mid",
+    "profile": "Financial institution; sensitive to rates, credit conditions, and regulation.",
+    "beta": 1.35,
+    "avg_volume": 1300000,
+    "market_cap": 2290000000
+  },
+  {
+    "ticker": "BPXA",
+    "name": "Blackridge Petroleum",
+    "sector": "energy",
+    "size_tier": "mid",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.08,
+    "avg_volume": 1540000,
+    "market_cap": 2200000000
+  },
+  {
+    "ticker": "BMXX",
+    "name": "Brightside Motors",
+    "sector": "consumer_discretionary",
+    "size_tier": "small",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.05,
+    "avg_volume": 830000,
+    "market_cap": 2080000000
+  },
+  {
+    "ticker": "BEXX",
+    "name": "Basin Exploration",
+    "sector": "energy",
+    "size_tier": "small",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.12,
+    "avg_volume": 1020000,
+    "market_cap": 2070000000
+  },
+  {
+    "ticker": "KMXX",
+    "name": "Keystone Machinery",
+    "sector": "industrials",
+    "size_tier": "small",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.11,
+    "avg_volume": 420000,
+    "market_cap": 2060000000
+  },
+  {
+    "ticker": "BAXX",
+    "name": "Beacon Apparel",
+    "sector": "consumer_discretionary",
+    "size_tier": "small",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.22,
+    "avg_volume": 870000,
+    "market_cap": 2000000000
+  },
+  {
+    "ticker": "BLXX",
+    "name": "Brightside Leisure",
+    "sector": "consumer_discretionary",
+    "size_tier": "small",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 0.97,
+    "avg_volume": 870000,
+    "market_cap": 1670000000
+  },
+  {
+    "ticker": "SMXX",
+    "name": "Steelworks Machinery",
+    "sector": "industrials",
+    "size_tier": "small",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.2,
+    "avg_volume": 410000,
+    "market_cap": 1630000000
+  },
+  {
+    "ticker": "MMXX",
+    "name": "MediCore Medical",
+    "sector": "healthcare",
+    "size_tier": "small",
+    "profile": "Healthcare / biotech; binary risk around trials and approvals.",
+    "beta": 0.82,
+    "avg_volume": 550000,
+    "market_cap": 1590000000
+  },
+  {
+    "ticker": "GHXX",
+    "name": "Granite Heavy",
+    "sector": "industrials",
+    "size_tier": "small",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.23,
+    "avg_volume": 460000,
+    "market_cap": 1570000000
+  },
+  {
+    "ticker": "NMXX",
+    "name": "Northwind Motors",
+    "sector": "consumer_discretionary",
+    "size_tier": "small",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 0.93,
+    "avg_volume": 830000,
+    "market_cap": 1550000000
+  },
+  {
+    "ticker": "SHXX",
+    "name": "Steelworks Heavy",
+    "sector": "industrials",
+    "size_tier": "small",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.21,
+    "avg_volume": 420000,
+    "market_cap": 1450000000
+  },
+  {
+    "ticker": "PEXX",
+    "name": "Petrova Exploration",
+    "sector": "energy",
+    "size_tier": "small",
+    "profile": "Energy producer; strongly correlated to crude prices and geopolitics.",
+    "beta": 1.06,
+    "avg_volume": 1120000,
+    "market_cap": 1210000000
+  },
+  {
+    "ticker": "KHXX",
+    "name": "Keystone Heavy",
+    "sector": "industrials",
+    "size_tier": "small",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.14,
+    "avg_volume": 430000,
+    "market_cap": 1200000000
+  },
+  {
+    "ticker": "GIXX",
+    "name": "Granite Industrial",
+    "sector": "industrials",
+    "size_tier": "small",
+    "profile": "Cyclical industrial; tied to capex and commodity input costs.",
+    "beta": 1.29,
+    "avg_volume": 450000,
+    "market_cap": 1110000000
+  },
+  {
+    "ticker": "HBXA",
+    "name": "Harbor Beverages",
+    "sector": "consumer_discretionary",
+    "size_tier": "small",
+    "profile": "Consumer-facing business; earnings swing with discretionary spending.",
+    "beta": 1.02,
+    "avg_volume": 830000,
+    "market_cap": 730000000
+  }
+]
