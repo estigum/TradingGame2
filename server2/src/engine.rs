@@ -20,6 +20,16 @@ use crate::protocol::{
 /// Build a `SessionState` view from a raw session doc + the last available day.
 pub fn session_state(s: &GameSession, last_available_day: i64) -> SessionState {
     let planned_end = (s.start_day + s.days_per_session).min(last_available_day + 1) - 1;
+    let next_advance_in_secs = if s.mode == "auto" && !s.paused {
+        let secs = s.auto_advance_secs.unwrap_or(0);
+        let elapsed = s
+            .last_advance_at
+            .map(|t| (Utc::now() - t).num_seconds())
+            .unwrap_or(0);
+        Some((secs - elapsed).max(0))
+    } else {
+        None
+    };
     SessionState {
         session_id: s.id.to_hex(),
         username: s.username.clone(),
@@ -31,6 +41,10 @@ pub fn session_state(s: &GameSession, last_available_day: i64) -> SessionState {
         days_remaining: (planned_end - s.current_day).max(0),
         status: s.status.clone(),
         last_available_day,
+        mode: s.mode.clone(),
+        auto_advance_secs: s.auto_advance_secs,
+        next_advance_in_secs,
+        paused: s.paused,
     }
 }
 

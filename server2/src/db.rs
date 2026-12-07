@@ -236,9 +236,47 @@ impl Db {
             .collection::<GameSession>("game_sessions")
             .update_one(
                 doc! { "_id": id },
-                doc! { "$set": { "currentDay": day } },
+                doc! {
+                    "$set": {
+                        "currentDay": day,
+                        "lastAdvanceAt": mongodb::bson::DateTime::now(),
+                    }
+                },
                 None,
             )
+            .await?;
+        Ok(())
+    }
+
+    /// All active sessions that are in auto-advance mode.
+    pub async fn active_auto_sessions(&self) -> Result<Vec<GameSession>> {
+        let cursor = self
+            .db
+            .collection::<GameSession>("game_sessions")
+            .find(doc! { "status": "active", "mode": "auto" }, None)
+            .await?;
+        Ok(cursor.try_collect().await?)
+    }
+
+    /// Pause or resume auto-advance for a session. Optionally update the
+    /// interval in the same write. When resuming, reset `lastAdvanceAt` so the
+    /// countdown restarts cleanly rather than firing immediately.
+    pub async fn set_auto_paused(
+        &self,
+        id: ObjectId,
+        paused: bool,
+        auto_advance_secs: Option<i64>,
+    ) -> Result<()> {
+        let mut set = doc! { "paused": paused };
+        if let Some(secs) = auto_advance_secs {
+            set.insert("autoAdvanceSecs", secs.max(5));
+        }
+        if !paused {
+            set.insert("lastAdvanceAt", mongodb::bson::DateTime::now());
+        }
+        self.db
+            .collection::<GameSession>("game_sessions")
+            .update_one(doc! { "_id": id }, doc! { "$set": set }, None)
             .await?;
         Ok(())
     }

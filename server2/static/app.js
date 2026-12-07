@@ -15,6 +15,10 @@ const state = {
   side: "buy",
   orderType: "market",
   connected: false,
+  newMode: "manual",      // pending New Session mode
+  pollTimer: null,        // interval id for auto-mode polling
+  countdownTimer: null,   // interval id for the per-second countdown
+  autoDeadline: null,     // ms timestamp of next auto-advance (client estimate)
 };
 
 const $ = (id) => document.getElementById(id);
@@ -152,6 +156,7 @@ function enterApp(loginData) {
 }
 
 function applySnapshot(d) {
+  const prevDay = state.session ? state.session.current_day : null;
   state.session = d.session;
   state.market = d.market || [];
   state.portfolio = d.portfolio;
@@ -159,9 +164,89 @@ function applySnapshot(d) {
   renderMargin();
   renderMarket();
   renderAdvance();
+  syncAutoPolling();
+  updateAutoDeadline();
   if (state.selected) {
     updateDetailFromMarket();
   }
+  // If the day changed (e.g. auto-advance noticed via polling), refresh the
+  // auxiliary data too.
+  const newDay = state.session ? state.session.current_day : null;
+  if (prevDay != null && newDay != null && newDay !== prevDay) {
+    if (state.selected) requestHistory(state.selected);
+    send("orders_and_trades");
+  }
+}
+
+// Recompute the local deadline used for the smooth countdown from the server's
+// last-known "seconds until next advance".
+function updateAutoDeadline() {
+  const s = state.session;
+  if (s && s.mode === "auto" && !s.paused && s.next_advance_in_secs != null) {
+    state.autoDeadline = Date.now() + s.next_advance_in_secs * 1000;
+  } else {
+    state.autoDeadline = null;
+  }
+}
+
+function openNewSessionModal() {
+  const modal = $("new-session-modal");
+  modal.classList.remove("hidden");
+  setMode("manual");
+}
+function closeNewSessionModal() {
+  $("new-session-modal").classList.add("hidden");
+}
+function setMode(mode) {
+  state.newMode = mode;
+  document.querySelectorAll("#mode-seg .seg-btn").forEach((b) =>
+    b.classList.toggle("active", b.dataset.mode === mode));
+  $("auto-interval-group").classList.toggle("hidden", mode !== "auto");
+}
+function startSessionFromModal() {
+  const mode = state.newMode || "manual";
+  const payload = { mode };
+  if (mode === "auto") {
+    const secs = Math.max(5, Math.round(Number($("auto-interval").value) || 120));
+    payload.auto_advance_secs = secs;
+  }
+  closeNewSessionModal();
+  send("start_session", payload);
+}
+
+// In auto mode, poll the server periodically so we reflect the server's
+// timer-driven day changes, and run a per-second countdown for a smooth UI.
+function syncAutoPolling() {
+  const s = state.session;
+  const isAuto = s && s.mode === "auto" && s.status === "active";
+  if (isAuto && !state.pollTimer) {
+    state.pollTimer = setInterval(() => send("snapshot"), 3000);
+  } else if (!isAuto && state.pollTimer) {
+    clearInterval(state.pollTimer);
+    state.pollTimer = null;
+  }
+  // Per-second countdown ticker (only meaningful in auto mode).
+  if (isAuto && !state.countdownTimer) {
+    state.countdownTimer = setInterval(tickCountdown, 1000);
+  } else if (!isAuto && state.countdownTimer) {
+    clearInterval(state.countdownTimer);
+    state.countdownTimer = null;
+  }
+}
+
+function tickCountdown() {
+  const s = state.session;
+  if (!s || s.mode !== "auto" || s.paused || state.autoDeadline == null) return;
+  const left = Math.max(0, Math.round((state.autoDeadline - Date.now()) / 1000));
+  const btn = $("btn-advance");
+  if (btn && s.status === "active" && s.days_remaining > 0) {
+    btn.textContent = `Auto · next day in ${left}s`;
+  }
+}
+
+function setAutoPause(paused) {
+  if (!state.session) return;
+  send("set_auto_pause", { session_id: state.session.session_id, paused });
 }
 
 function renderMargin() {
@@ -426,10 +511,20 @@ function renderAdvance() {
   const relDay = s.current_day - s.start_day + 1;
   const avail = s.last_available_day - s.start_day + 1;
   const totalDays = Math.min(s.days_per_session, avail);
+  const btn = $("btn-advance");
+  const pauseBtn = $("btn-pause-auto");
+
+  let modeTag = "";
+  if (s.mode === "auto") modeTag = s.paused ? " · AUTO (paused)" : " · AUTO";
   $("advance-info").textContent =
     `Day ${relDay} of ${totalDays}` +
-    ` · ${remaining} day${remaining === 1 ? "" : "s"} remaining`;
-  const btn = $("btn-advance");
+    ` · ${remaining} day${remaining === 1 ? "" : "s"} remaining` + modeTag;
+
+  // Pause/Resume button only in auto mode while active.
+  const showPause = s.mode === "auto" && s.status === "active";
+  pauseBtn.classList.toggle("hidden", !showPause);
+  if (showPause) pauseBtn.textContent = s.paused ? "Resume" : "Pause";
+
   if (s.status !== "active") {
     btn.textContent = "Session Complete";
     btn.disabled = true;
@@ -438,6 +533,18 @@ function renderAdvance() {
     btn.textContent = "Complete Session";
     btn.disabled = false;
     btn.classList.add("complete");
+  } else if (s.mode === "auto") {
+    btn.classList.remove("complete");
+    if (s.paused) {
+      btn.textContent = "Auto · paused";
+      btn.disabled = true;
+    } else {
+      const left = state.autoDeadline != null
+        ? Math.max(0, Math.round((state.autoDeadline - Date.now()) / 1000))
+        : (s.next_advance_in_secs != null ? s.next_advance_in_secs : 0);
+      btn.textContent = `Auto · next day in ${left}s`;
+      btn.disabled = true;
+    }
   } else {
     btn.textContent = "Advance to Next Day";
     btn.disabled = false;
@@ -637,11 +744,17 @@ function init() {
 
   $("market-filter").addEventListener("input", renderMarket);
   $("btn-advance").addEventListener("click", advanceDay);
+  $("btn-pause-auto").addEventListener("click", () =>
+    setAutoPause(!(state.session && state.session.paused)));
 
   document.querySelectorAll(".tab").forEach((t) =>
     t.addEventListener("click", () => switchTab(t.dataset.tab)));
 
-  $("btn-new-session").addEventListener("click", () => send("start_session", {}));
+  $("btn-new-session").addEventListener("click", openNewSessionModal);
+  document.querySelectorAll("#mode-seg .seg-btn").forEach((b) =>
+    b.addEventListener("click", () => setMode(b.dataset.mode)));
+  $("btn-start-session").addEventListener("click", startSessionFromModal);
+  $("btn-cancel-session").addEventListener("click", closeNewSessionModal);
   $("btn-reset").addEventListener("click", resetUser);
   $("btn-play-again").addEventListener("click", () => {
     $("result-modal").classList.add("hidden");

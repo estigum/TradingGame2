@@ -95,6 +95,7 @@ async fn dispatch(state: &AppState, conn: &Arc<Mutex<Conn>>, cm: ClientMessage) 
         "cancel_order" => handle_cancel_order(state, conn, cm.payload).await,
         "orders_and_trades" => handle_orders_and_trades(state, conn, cm.payload).await,
         "advance_day" => handle_advance(state, conn, cm.payload).await,
+        "set_auto_pause" => handle_set_auto_pause(state, conn, cm.payload).await,
         "pnl_history" => handle_pnl(state, conn, cm.payload).await,
         "reset_user" => handle_reset_user(state, conn).await,
         other => ServerMessage::Error {
@@ -173,6 +174,8 @@ async fn handle_start_session(
         starting_cash: None,
         days_per_session: None,
         start_day: None,
+        mode: None,
+        auto_advance_secs: None,
     });
 
     let last_day = match state.db.last_available_day().await {
@@ -189,6 +192,19 @@ async fn handle_start_session(
     let days = p.days_per_session.unwrap_or(DEFAULT_DAYS_PER_SESSION).max(1);
     let cash = p.starting_cash.unwrap_or(DEFAULT_STARTING_CASH).max(1.0);
 
+    // Mode: "manual" (default) or "auto". Auto needs a positive interval.
+    let mode = match p.mode.as_deref() {
+        Some("auto") => "auto".to_string(),
+        _ => "manual".to_string(),
+    };
+    let auto_advance_secs = if mode == "auto" {
+        let secs = p.auto_advance_secs.unwrap_or(120).max(5);
+        Some(secs)
+    } else {
+        None
+    };
+
+    let now = chrono::Utc::now();
     let session = GameSession {
         id: ObjectId::new(),
         user_id,
@@ -199,7 +215,11 @@ async fn handle_start_session(
         days_per_session: days,
         current_day: start_day,
         status: "active".into(),
-        created_at: chrono::Utc::now(),
+        mode,
+        auto_advance_secs,
+        paused: false,
+        last_advance_at: Some(now),
+        created_at: now,
         ended_at: None,
     };
     if let Err(e) = state.db.insert_session(&session).await {
@@ -480,6 +500,51 @@ async fn handle_advance(
                 liquidation,
             }
         }
+        Err(e) => ServerMessage::Error { message: e.to_string() },
+    }
+}
+
+async fn handle_set_auto_pause(
+    state: &AppState,
+    _conn: &Arc<Mutex<Conn>>,
+    payload: serde_json::Value,
+) -> ServerMessage {
+    let p: SetAutoPausePayload = match serde_json::from_value(payload) {
+        Ok(p) => p,
+        Err(e) => return ServerMessage::Error { message: e.to_string() },
+    };
+    let oid = match parse_oid(&p.session_id) {
+        Ok(o) => o,
+        Err(e) => return e,
+    };
+    let session = match state.db.get_session(oid).await {
+        Ok(Some(s)) => s,
+        Ok(None) => return ServerMessage::Error { message: "session not found".into() },
+        Err(e) => return ServerMessage::Error { message: e.to_string() },
+    };
+    if session.mode != "auto" {
+        return ServerMessage::Error {
+            message: "auto-advance only applies to auto-mode sessions".into(),
+        };
+    }
+    if let Err(e) = state
+        .db
+        .set_auto_paused(oid, p.paused, p.auto_advance_secs)
+        .await
+    {
+        return ServerMessage::Error { message: e.to_string() };
+    }
+    // Reply with a refreshed snapshot so the UI reflects the new pause state.
+    let session = match state.db.get_session(oid).await {
+        Ok(Some(s)) => s,
+        _ => return ServerMessage::Error { message: "session reload failed".into() },
+    };
+    match build_snapshot(&state.db, &session).await {
+        Ok((ss, market, pf)) => ServerMessage::Snapshot {
+            session: ss,
+            market,
+            portfolio: pf,
+        },
         Err(e) => ServerMessage::Error { message: e.to_string() },
     }
 }

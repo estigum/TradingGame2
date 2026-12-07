@@ -37,6 +37,12 @@ pub struct StartSessionPayload {
     pub days_per_session: Option<i64>,
     #[serde(default)]
     pub start_day: Option<i64>,
+    /// "manual" (player clicks advance) or "auto" (server advances on a timer).
+    #[serde(default)]
+    pub mode: Option<String>,
+    /// Seconds between auto-advances when mode == "auto".
+    #[serde(default)]
+    pub auto_advance_secs: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -70,6 +76,16 @@ fn default_order_type() -> String {
 pub struct CancelOrderPayload {
     pub session_id: String,
     pub order_id: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SetAutoPausePayload {
+    pub session_id: String,
+    /// true = pause auto-advance; false = resume (and restart the countdown).
+    pub paused: bool,
+    /// Optional new interval in seconds, applied when provided.
+    #[serde(default)]
+    pub auto_advance_secs: Option<i64>,
 }
 
 // ------------------------- server responses -------------------------------
@@ -109,6 +125,14 @@ pub struct SessionState {
     pub days_remaining: i64,
     pub status: String,
     pub last_available_day: i64,
+    /// "manual" or "auto".
+    pub mode: String,
+    /// Seconds between auto-advances (None when manual).
+    pub auto_advance_secs: Option<i64>,
+    /// Seconds remaining until the next auto-advance (None when manual or paused).
+    pub next_advance_in_secs: Option<i64>,
+    /// True when auto-advance is paused but the session is still auto mode.
+    pub paused: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

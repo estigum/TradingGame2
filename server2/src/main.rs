@@ -42,6 +42,20 @@ async fn main() -> anyhow::Result<()> {
 
     let state = Arc::new(AppState { db });
 
+    // Background ticker: advance auto-mode sessions when their interval elapses.
+    {
+        let tick_state = state.clone();
+        tokio::spawn(async move {
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(5));
+            loop {
+                interval.tick().await;
+                if let Err(e) = auto_advance_tick(&tick_state).await {
+                    tracing::warn!("auto-advance tick error: {e}");
+                }
+            }
+        });
+    }
+
     let app = Router::new()
         .route("/health", get(|| async { "ok" }))
         .route("/debug/data", get(debug::data))
@@ -54,6 +68,39 @@ async fn main() -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     tracing::info!("listening on http://{}", addr);
     axum::serve(listener, app).await?;
+    Ok(())
+}
+
+/// One pass of the auto-advance ticker. For each active auto session whose
+/// interval has elapsed since its last advance, advance it one day.
+async fn auto_advance_tick(state: &Arc<AppState>) -> anyhow::Result<()> {
+    let sessions = state.db.active_auto_sessions().await?;
+    let now = chrono::Utc::now();
+    for s in sessions {
+        if s.paused {
+            continue;
+        }
+        let secs = s.auto_advance_secs.unwrap_or(0);
+        if secs <= 0 {
+            continue;
+        }
+        let elapsed = s
+            .last_advance_at
+            .map(|t| (now - t).num_seconds())
+            .unwrap_or(secs);
+        if elapsed < secs {
+            continue;
+        }
+        match engine::advance_day(&state.db, s.clone()).await {
+            Ok(_) => {
+                tracing::info!("auto-advanced session {}", s.id.to_hex());
+            }
+            // Reaching the end or a non-active session is not an error worth spamming.
+            Err(e) => {
+                tracing::debug!("auto-advance skipped session {}: {e}", s.id.to_hex());
+            }
+        }
+    }
     Ok(())
 }
 

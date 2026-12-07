@@ -189,10 +189,27 @@ pub struct GameSession {
     #[serde(rename = "currentDay")]
     pub current_day: i64,
     pub status: String, // "active" | "completed"
+    /// How the day advances: "manual" (player clicks) or "auto" (server timer).
+    #[serde(default = "default_mode")]
+    pub mode: String,
+    /// Seconds between automatic day advances when `mode == "auto"`.
+    #[serde(rename = "autoAdvanceSecs", default)]
+    pub auto_advance_secs: Option<i64>,
+    /// When true, the auto-advance ticker skips this session (paused).
+    #[serde(default)]
+    pub paused: bool,
+    /// When the current day was last advanced (or session start). Used by the
+    /// auto-advance ticker to decide when the next step is due.
+    #[serde(rename = "lastAdvanceAt", default, deserialize_with = "de_datetime_opt")]
+    pub last_advance_at: Option<DateTime<Utc>>,
     #[serde(rename = "createdAt", deserialize_with = "de_datetime")]
     pub created_at: DateTime<Utc>,
     #[serde(rename = "endedAt", default, deserialize_with = "de_datetime_opt")]
     pub ended_at: Option<DateTime<Utc>>,
+}
+
+fn default_mode() -> String {
+    "manual".to_string()
 }
 
 // ---------------------------------------------------------------------------
