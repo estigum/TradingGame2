@@ -242,6 +242,11 @@ function tickCountdown() {
   if (btn && s.status === "active" && s.days_remaining > 0) {
     btn.textContent = `Auto · next day in ${left}s`;
   }
+  // Keep the bottom info line's live countdown ticking too.
+  const info = $("advance-info");
+  if (info && s.status === "active" && s.days_remaining > 0) {
+    info.textContent = advanceInfoText(s);
+  }
 }
 
 function setAutoPause(paused) {
@@ -504,21 +509,48 @@ function renderOrdersAndTrades(d) {
 
 /* ---------------- Advance ---------------- */
 
-function renderAdvance() {
-  const s = state.session;
-  if (!s) return;
+// Build the bottom-bar status line. In auto mode it includes a live countdown
+// to the next trading day so the player knows how much time is left.
+function advanceInfoText(s) {
   const remaining = s.days_remaining;
   const relDay = s.current_day - s.start_day + 1;
   const avail = s.last_available_day - s.start_day + 1;
   const totalDays = Math.min(s.days_per_session, avail);
+  let txt =
+    `Day ${relDay} of ${totalDays}` +
+    ` · ${remaining} day${remaining === 1 ? "" : "s"} remaining`;
+
+  if (s.mode === "auto" && s.status === "active" && remaining > 0) {
+    if (s.paused) {
+      txt += " · AUTO paused";
+    } else {
+      let left;
+      if (state.autoDeadline != null) {
+        left = Math.max(0, Math.round((state.autoDeadline - Date.now()) / 1000));
+      } else if (s.next_advance_in_secs != null) {
+        left = s.next_advance_in_secs;
+      }
+      if (left != null) {
+        const mm = Math.floor(left / 60);
+        const ss = left % 60;
+        const pretty = mm > 0 ? `${mm}m ${String(ss).padStart(2, "0")}s` : `${ss}s`;
+        txt += ` · next day in ${pretty}`;
+      }
+    }
+  } else if (s.mode === "auto") {
+    txt += " · AUTO";
+  }
+  return txt;
+}
+
+function renderAdvance() {
+  const s = state.session;
+  if (!s) return;
+  const remaining = s.days_remaining;
   const btn = $("btn-advance");
   const pauseBtn = $("btn-pause-auto");
 
-  let modeTag = "";
-  if (s.mode === "auto") modeTag = s.paused ? " · AUTO (paused)" : " · AUTO";
-  $("advance-info").textContent =
-    `Day ${relDay} of ${totalDays}` +
-    ` · ${remaining} day${remaining === 1 ? "" : "s"} remaining` + modeTag;
+  $("advance-info").textContent = advanceInfoText(s);
 
   // Pause/Resume button only in auto mode while active.
   const showPause = s.mode === "auto" && s.status === "active";
