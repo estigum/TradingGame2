@@ -104,6 +104,7 @@
           <button class="tab active" data-tab="trade">Trade</button>
           <button class="tab" data-tab="orders">Orders &amp; Trades</button>
           <button class="tab" data-tab="pnl">P&amp;L</button>
+          <button class="tab" data-tab="leaders">Leaderboard</button>
         </nav>
 
         <!-- TRADE TAB -->
@@ -159,6 +160,15 @@
         <section class="tab-panel" data-panel="pnl">
           <div class="pnl-cards" id="pnl-cards"></div>
           <canvas id="equity-chart" class="price-chart" height="180"></canvas>
+        </section>
+
+        <!-- LEADERBOARD TAB -->
+        <section class="tab-panel" data-panel="leaders">
+          <div class="leaders-head">
+            <h3>All-Time Winnings</h3>
+            <span class="leaders-sub">Completed sessions, ranked by total P&amp;L</span>
+          </div>
+          <div id="leaderboard" class="leaderboard"></div>
         </section>
       </aside>
     </main>

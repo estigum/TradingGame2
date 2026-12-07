@@ -115,6 +115,10 @@ function handleMessage(msg) {
       drawEquityChart(d.points || []);
       break;
 
+    case "Leaderboard":
+      renderLeaderboard(d.entries || []);
+      break;
+
     case "ResetDone":
       // All game data wiped — reset local state and start a fresh session.
       state.session = null;
@@ -740,6 +744,47 @@ function renderPnlCards() {
     .join("");
 }
 
+/* ---------------- Leaderboard ---------------- */
+
+function fmtDate(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  } catch {
+    return "—";
+  }
+}
+
+function renderLeaderboard(entries) {
+  const el = $("leaderboard");
+  el.innerHTML = "";
+  if (!entries.length) {
+    el.innerHTML = `<div class="lb-empty">No completed sessions yet. Finish a full game to appear here.</div>`;
+    return;
+  }
+  // Highlight the current user's rows.
+  const me = state.user ? state.user.username : null;
+  for (const e of entries) {
+    const row = document.createElement("div");
+    row.className = "lb-row";
+    if (me && e.username === me) row.classList.add("me");
+    const medal = e.rank === 1 ? "🥇" : e.rank === 2 ? "🥈" : e.rank === 3 ? "🥉" : "";
+    const pnlCls = cls(e.pnl);
+    const sign = e.pnl > 0 ? "+" : "";
+    row.innerHTML = `
+      <div class="lb-rank ${e.rank <= 3 ? "top" : ""}">${medal || "#" + e.rank}</div>
+      <div class="lb-user">
+        <span class="lb-name">${e.username}</span>
+        <span class="lb-meta">${e.days_played} days · ${e.mode}${e.max_drawdown > 0 ? " · dd " + fmtPct(-e.max_drawdown) : ""}</span>
+      </div>
+      <div class="lb-money">
+        <span class="lb-pnl ${pnlCls}">${sign}${fmtMoney(e.pnl)}</span>
+        <span class="lb-sub">${sign}${fmtPct(e.pnl_pct)} · ended ${fmtMoney(e.final_balance)}</span>
+      </div>`;
+    el.appendChild(row);
+  }
+}
+
 /* ---------------- Tabs ---------------- */
 
 function switchTab(name) {
@@ -752,6 +797,7 @@ function switchTab(name) {
     send("pnl_history");
   }
   if (name === "orders") send("orders_and_trades");
+  if (name === "leaders") send("leaderboard");
 }
 
 /* ---------------- Wiring ---------------- */

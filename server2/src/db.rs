@@ -506,6 +506,32 @@ impl Db {
         Ok(())
     }
 
+    // ----- leaderboard -----------------------------------------------------
+
+    pub async fn insert_leaderboard_entry(&self, e: &LeaderboardEntry) -> Result<()> {
+        self.db
+            .collection::<LeaderboardEntry>("leaderboard")
+            .insert_one(e, None)
+            .await?;
+        Ok(())
+    }
+
+    /// Top entries ordered by total P&L (dollars) descending, then by return
+    /// percentage as a tiebreaker.
+    pub async fn leaderboard_top(&self, limit: i64) -> Result<Vec<LeaderboardEntry>> {
+        use mongodb::options::FindOptions;
+        let opts = FindOptions::builder()
+            .sort(doc! { "pnl": -1, "pnlPct": -1, "finalBalance": -1 })
+            .limit(limit.max(1))
+            .build();
+        let cursor = self
+            .db
+            .collection::<LeaderboardEntry>("leaderboard")
+            .find(doc! {}, opts)
+            .await?;
+        Ok(cursor.try_collect().await?)
+    }
+
     // ----- user reset ------------------------------------------------------
 
     /// Delete every game record belonging to a user: all their sessions plus the
@@ -551,6 +577,12 @@ impl Db {
             .await?;
         self.db
             .collection::<GameResult>("game_results")
+            .delete_many(doc! { "userId": user_id }, None)
+            .await?;
+        // Also drop this user's leaderboard entries (a "Start Over" should not
+        // leave stale all-time records behind).
+        self.db
+            .collection::<LeaderboardEntry>("leaderboard")
             .delete_many(doc! { "userId": user_id }, None)
             .await?;
 

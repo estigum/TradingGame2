@@ -211,6 +211,8 @@ pub enum ServerMessage {
     },
     /// P&L equity curve for the session.
     PnlHistory { points: Vec<PnlPoint> },
+    /// All-time leaderboard of completed sessions, ranked by total P&L.
+    Leaderboard { entries: Vec<LeaderboardRow> },
     /// The user's game data was wiped; the client should start fresh.
     ResetDone { message: String },
     /// A summary of a completed session.
@@ -252,6 +254,25 @@ pub struct PnlPoint {
     pub game_day: i64,
     pub equity: f64,
     pub pnl: f64,
+}
+
+/// One row of the all-time leaderboard.
+#[derive(Debug, Clone, Serialize)]
+pub struct LeaderboardRow {
+    /// 1-based rank in the returned list.
+    pub rank: i64,
+    pub username: String,
+    pub starting_cash: f64,
+    /// Money the player ended with.
+    pub final_balance: f64,
+    /// Total won (positive) or lost (negative).
+    pub pnl: f64,
+    pub pnl_pct: f64,
+    pub days_played: i64,
+    pub max_drawdown: f64,
+    pub mode: String,
+    /// RFC3339 timestamp of completion.
+    pub completed_at: String,
 }
 
 /// Details of an automatic margin-call liquidation.

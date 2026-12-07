@@ -97,6 +97,7 @@ async fn dispatch(state: &AppState, conn: &Arc<Mutex<Conn>>, cm: ClientMessage) 
         "advance_day" => handle_advance(state, conn, cm.payload).await,
         "set_auto_pause" => handle_set_auto_pause(state, conn, cm.payload).await,
         "pnl_history" => handle_pnl(state, conn, cm.payload).await,
+        "leaderboard" => handle_leaderboard(state).await,
         "reset_user" => handle_reset_user(state, conn).await,
         other => ServerMessage::Error {
             message: format!("unknown message type: {other}"),
@@ -560,6 +561,32 @@ async fn handle_pnl(
     };
     match engine::pnl_points(&state.db, &session).await {
         Ok(points) => ServerMessage::PnlHistory { points },
+        Err(e) => ServerMessage::Error { message: e.to_string() },
+    }
+}
+
+/// Return the all-time leaderboard (top completed sessions by total P&L).
+async fn handle_leaderboard(state: &AppState) -> ServerMessage {
+    match state.db.leaderboard_top(100).await {
+        Ok(entries) => {
+            let rows: Vec<LeaderboardRow> = entries
+                .into_iter()
+                .enumerate()
+                .map(|(i, e)| LeaderboardRow {
+                    rank: (i as i64) + 1,
+                    username: e.username,
+                    starting_cash: e.starting_cash,
+                    final_balance: e.final_balance,
+                    pnl: e.pnl,
+                    pnl_pct: e.pnl_pct,
+                    days_played: e.days_played,
+                    max_drawdown: e.max_drawdown,
+                    mode: e.mode,
+                    completed_at: e.completed_at.to_rfc3339(),
+                })
+                .collect();
+            ServerMessage::Leaderboard { entries: rows }
+        }
         Err(e) => ServerMessage::Error { message: e.to_string() },
     }
 }

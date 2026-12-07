@@ -780,6 +780,27 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
     };
     db.insert_result(&result).await?;
 
+    // Record an all-time leaderboard entry for this completed session.
+    let entry = LeaderboardEntry {
+        id: None,
+        user_id: Some(s.user_id),
+        username: s.username.clone(),
+        session_id: Some(s.id),
+        starting_cash: s.starting_cash,
+        final_balance: final_equity,
+        pnl,
+        pnl_pct,
+        days_played,
+        max_drawdown,
+        mode: if s.mode.is_empty() {
+            "manual".to_string()
+        } else {
+            s.mode.clone()
+        },
+        completed_at: Utc::now(),
+    };
+    db.insert_leaderboard_entry(&entry).await?;
+
     Ok(SessionResultData {
         session_id: s.id.to_hex(),
         starting_cash: s.starting_cash,

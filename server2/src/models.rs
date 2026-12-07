@@ -331,7 +331,6 @@ pub struct PnlSnapshot {
 // ---------------------------------------------------------------------------
 // game_results
 // ---------------------------------------------------------------------------
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GameResult {
     #[serde(rename = "_id", default)]
@@ -350,4 +349,42 @@ pub struct GameResult {
     pub days_played: i64,
     #[serde(rename = "createdAt", deserialize_with = "de_datetime")]
     pub created_at: DateTime<Utc>,
+}
+
+// ---------------------------------------------------------------------------
+// leaderboard
+// ---------------------------------------------------------------------------
+//
+// One document per *completed* session (so a user may appear many times). Flat
+// and display-ready so the all-time list is a cheap sorted read. Written by
+// `engine::finalize_result` when a session finishes its last day.
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LeaderboardEntry {
+    #[serde(rename = "_id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<ObjectId>,
+    #[serde(rename = "userId", default)]
+    pub user_id: Option<ObjectId>,
+    pub username: String,
+    #[serde(rename = "sessionId", default)]
+    pub session_id: Option<ObjectId>,
+    #[serde(rename = "startingCash")]
+    pub starting_cash: f64,
+    /// Money the player ended with (final equity).
+    #[serde(rename = "finalBalance")]
+    pub final_balance: f64,
+    /// Total won (positive) or lost (negative) in dollars.
+    pub pnl: f64,
+    /// Return as a fraction of starting cash (e.g. 0.12 == +12%).
+    #[serde(rename = "pnlPct")]
+    pub pnl_pct: f64,
+    #[serde(rename = "daysPlayed", default)]
+    pub days_played: i64,
+    #[serde(rename = "maxDrawdown", default)]
+    pub max_drawdown: f64,
+    /// "manual" or "auto".
+    #[serde(default = "default_mode")]
+    pub mode: String,
+    #[serde(rename = "completedAt", deserialize_with = "de_datetime")]
+    pub completed_at: DateTime<Utc>,
 }

@@ -897,6 +897,112 @@ input:focus {
   line-height: 1.4;
 }
 
+/* ---------- Leaderboard ---------- */
+.leaders-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.leaders-head h3 {
+  margin: 0;
+}
+
+.leaders-sub {
+  color: var(--text-mute);
+  font-size: 11.5px;
+}
+
+.leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lb-empty {
+  color: var(--text-mute);
+  font-size: 12.5px;
+  padding: 26px 14px;
+  text-align: center;
+  line-height: 1.6;
+  background: var(--bg-2);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+}
+
+.lb-row.me {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: rgba(124, 92, 255, 0.08);
+}
+
+.lb-rank {
+  flex: 0 0 34px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-mute);
+}
+
+.lb-rank.top {
+  font-size: 18px;
+}
+
+.lb-user {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lb-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-meta {
+  color: var(--text-mute);
+  font-size: 10.5px;
+  font-family: var(--mono);
+}
+
+.lb-money {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.lb-pnl {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.lb-sub {
+  color: var(--text-mute);
+  font-size: 10.5px;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
 /* scrollbars */
 ::-webkit-scrollbar {
   width: 9px;

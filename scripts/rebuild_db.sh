@@ -27,6 +27,7 @@ mongosh "${MONGO_URI}" --quiet --eval "
   db.createCollection('users');
   db.createCollection('game_results');
   db.createCollection('game_sessions');
+  db.createCollection('leaderboard');
   db.createCollection('positions');
   db.createCollection('orders');
   db.createCollection('trades');
@@ -51,6 +52,11 @@ mongosh "${MONGO_URI}" --quiet --eval "
   // game_sessions
   db.game_sessions.createIndex({ userId: 1, createdAt: -1 });
   db.game_sessions.createIndex({ status: 1, currentDay: 1 });
+
+  // leaderboard (all-time list of completed sessions, ranked by P&L)
+  db.leaderboard.createIndex({ pnl: -1, pnlPct: -1, finalBalance: -1 });
+  db.leaderboard.createIndex({ userId: 1 });
+  db.leaderboard.createIndex({ completedAt: -1 });
 
   // positions (one doc per session+instrument)
   db.positions.createIndex({ sessionId: 1, instrumentId: 1 }, { unique: true });
@@ -211,6 +217,33 @@ mongosh "${MONGO_URI}" --quiet --eval "
   print('order:        limit buy 100 ' + TICKER + ' @ ' + limitPrice + ' (open)');
   print('trade:        buy 100 ' + TICKER + ' @ ' + fillPrice);
   print('pnl snapshot: equity ' + equity + ', pnl ' + pnl);
+
+  // ---- seed some all-time leaderboard entries (sample completed sessions) ----
+  const seedLeaders = [
+    { username: 'dummy_user', start: 100000, end: 117500 },
+    { username: 'dummy_user', start: 100000, end: 96800 },
+    { username: 'alice',      start: 100000, end: 134200 },
+    { username: 'bob',        start: 100000, end: 88250 },
+    { username: 'carol',      start: 100000, end: 121000 },
+    { username: 'dave',       start: 100000, end: 100400 },
+  ];
+  seedLeaders.forEach((d, i) => {
+    const p = d.end - d.start;
+    db.leaderboard.insertOne({
+      userId: null,
+      username: d.username,
+      sessionId: null,
+      startingCash: d.start,
+      finalBalance: d.end,
+      pnl: p,
+      pnlPct: d.start ? p / d.start : 0,
+      daysPlayed: 40,
+      maxDrawdown: [0.08, 0.21, 0.05, 0.35, 0.12, 0.03][i],
+      mode: (i % 2 === 0) ? 'manual' : 'auto',
+      completedAt: new Date(Date.now() - i * 86400000)
+    });
+  });
+  print('leaderboard:  seeded ' + seedLeaders.length + ' sample entries');
 "
 
 echo "==> Verifying counts"
