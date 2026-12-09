@@ -370,6 +370,27 @@ input:focus {
   z-index: 2;
 }
 
+.market-table thead th.sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color 0.12s, background 0.12s;
+}
+
+.market-table thead th.sortable:hover {
+  color: var(--text);
+  background: var(--bg-3);
+}
+
+.market-table thead th.sortable.sorted {
+  color: var(--accent-2);
+}
+
+.market-table thead th .sort-ind {
+  font-size: 9px;
+  opacity: 0.9;
+}
+
 .market-table th.num {
   text-align: right;
 }

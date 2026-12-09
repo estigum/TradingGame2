@@ -81,16 +81,16 @@
           <table id="market-table" class="market-table">
             <thead>
               <tr>
-                <th>Ticker</th>
-                <th>Name</th>
-                <th>Sector</th>
-                <th class="num">Price</th>
-                <th class="num">Bid</th>
-                <th class="num">Ask</th>
-                <th class="num">Pos</th>
-                <th class="num">Unreal P&L</th>
-                <th class="num">Realized P&L</th>
-                <th class="num">Change</th>
+                <th class="sortable" data-sort="instrument_id">Ticker<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="name">Name<span class="sort-ind"></span></th>
+                <th class="sortable" data-sort="sector">Sector<span class="sort-ind"></span></th>
+                <th class="num sortable" data-sort="price">Price<span class="sort-ind"></span></th>
+                <th class="num sortable" data-sort="bid">Bid<span class="sort-ind"></span></th>
+                <th class="num sortable" data-sort="ask">Ask<span class="sort-ind"></span></th>
+                <th class="num sortable" data-sort="position_qty">Pos<span class="sort-ind"></span></th>
+                <th class="num sortable" data-sort="unrealized_pnl">Unreal P&L<span class="sort-ind"></span></th>
+                <th class="num sortable" data-sort="realized_pnl">Realized P&L<span class="sort-ind"></span></th>
+                <th class="num sortable" data-sort="change_pct">Change<span class="sort-ind"></span></th>
               </tr>
             </thead>
             <tbody id="market-body"></tbody>

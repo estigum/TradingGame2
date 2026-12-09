@@ -19,6 +19,8 @@ const state = {
   pollTimer: null,        // interval id for auto-mode polling
   countdownTimer: null,   // interval id for the per-second countdown
   autoDeadline: null,     // ms timestamp of next auto-advance (client estimate)
+  sortKey: "instrument_id", // column the market grid is sorted by
+  sortDir: 1,             // 1 = ascending, -1 = descending
 };
 
 const $ = (id) => document.getElementById(id);
@@ -298,6 +300,8 @@ function renderMarket() {
   const filter = ($("market-filter").value || "").toLowerCase();
   const body = $("market-body");
   body.innerHTML = "";
+  updateSortIndicators();
+
   if (!state.market.length) {
     const tr = document.createElement("tr");
 
@@ -307,9 +311,14 @@ function renderMarket() {
     body.appendChild(tr);
     return;
   }
-  for (const r of state.market) {
-    if (filter && !(r.instrument_id.toLowerCase().includes(filter) ||
-      r.name.toLowerCase().includes(filter))) continue;
+
+  // Filter first, then sort a copy so we never reorder the source array.
+  const rows = state.market.filter((r) =>
+    !filter || r.instrument_id.toLowerCase().includes(filter) ||
+    r.name.toLowerCase().includes(filter));
+  const sorted = sortMarketRows(rows);
+
+  for (const r of sorted) {
     const tr = document.createElement("tr");
     if (r.instrument_id === state.selected) tr.classList.add("selected");
     const pnlCls = cls(r.unrealized_pnl);
@@ -333,6 +342,44 @@ function renderMarket() {
     tr.onclick = () => selectStock(r.instrument_id);
     body.appendChild(tr);
   }
+}
+
+// Sort a copy of the given market rows by the active sort key/direction.
+function sortMarketRows(rows) {
+  const key = state.sortKey;
+  const dir = state.sortDir;
+  const val = (r) => r[key];
+  const out = rows.slice().sort((a, b) => {
+    const av = val(a);
+    const bv = val(b);
+    // Numbers sort numerically; everything else as a case-insensitive string.
+    if (typeof av === "number" && typeof bv === "number") {
+      return (av - bv) * dir;
+    }
+    return String(av).localeCompare(String(bv), undefined, { sensitivity: "base" }) * dir;
+  });
+  return out;
+}
+
+// Click a header: toggle direction if already active, else sort ascending.
+function setSort(key) {
+  if (state.sortKey === key) {
+    state.sortDir = -state.sortDir;
+  } else {
+    state.sortKey = key;
+    state.sortDir = 1;
+  }
+  renderMarket();
+}
+
+// Paint the active column's ▲/▼ indicator and clear the rest.
+function updateSortIndicators() {
+  document.querySelectorAll("#market-table thead th.sortable").forEach((th) => {
+    const ind = th.querySelector(".sort-ind");
+    const active = th.dataset.sort === state.sortKey;
+    th.classList.toggle("sorted", active);
+    if (ind) ind.textContent = active ? (state.sortDir === 1 ? " ▲" : " ▼") : "";
+  });
 }
 
 function selectStock(id) {
@@ -821,6 +868,8 @@ function init() {
   $("order-form").addEventListener("submit", submitOrder);
 
   $("market-filter").addEventListener("input", renderMarket);
+  document.querySelectorAll("#market-table thead th.sortable").forEach((th) =>
+    th.addEventListener("click", () => setSort(th.dataset.sort)));
   $("btn-advance").addEventListener("click", advanceDay);
   $("btn-pause-auto").addEventListener("click", () =>
     setAutoPause(!(state.session && state.session.paused)));
