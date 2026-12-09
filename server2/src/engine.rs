@@ -714,14 +714,24 @@ async fn enforce_margin(db: &Db, s: &mut GameSession) -> Result<Option<Liquidati
             .get(target.instrument_id.as_str())
             .copied()
             .unwrap_or(target.avg_cost);
+        let full_qty = target.quantity.abs();
 
-        // How many shares to cover? Start by covering the whole position; if
-        // that's more than needed we may overshoot, but full-close is simplest
-        // and realistic for a liquidation. We cover the entire position.
-        let cover_qty = target.quantity.abs();
+        // Cover only as much of this position as needed to restore compliance,
+        // rather than always closing the entire position. Covering a short is
+        // equity-neutral *at the fill price* (cash out ≈ short MV down), so the
+        // requirement shrinks by MAINTENANCE_MARGIN × covered_value while equity
+        // is roughly unchanged. To close the gap we need:
+        //     MAINTENANCE_MARGIN × covered_qty × ask >= (req - equity)
+        // Solve for covered_qty, round up, and clamp to the position size.
+        let deficit = pf.maintenance_req - pf.equity; // > 0 during a call
+        let per_share_relief = MAINTENANCE_MARGIN * ask;
+        let needed_qty = if per_share_relief > 1e-9 {
+            (deficit / per_share_relief).ceil()
+        } else {
+            full_qty
+        };
+        let cover_qty = needed_qty.clamp(1.0, full_qty);
 
-        // Recompute requirement delta to decide if fully closing suffices.
-        // We simply cover the whole position; loop re-evaluates compliance.
         match apply_fill_forced(db, s, &target.instrument_id, "buy", cover_qty, ask).await {
             Ok(trade) => {
                 realized_pnl += trade.realized_pnl;

@@ -285,24 +285,69 @@ input:focus {
   color: var(--text-dim);
 }
 
-/* ---------- Margin call banner ---------- */
+/* ---------- Margin monitor banner ---------- */
 .margin-banner {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 22px;
-  background: rgba(255, 77, 109, 0.16);
-  border-bottom: 1px solid var(--red);
-  color: var(--red);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.02em;
+  padding: 9px 22px;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
   flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Healthy state — always visible while a short is open, calm colors. */
+.margin-banner.ok {
+  background: rgba(34, 211, 238, 0.08);
+  border-bottom-color: rgba(34, 211, 238, 0.35);
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.margin-banner.ok .mb-icon {
+  color: var(--accent-2);
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.6));
+}
+
+.margin-banner.ok b {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+/* Call state — red, bold, attention-grabbing. */
+.margin-banner.call {
+  background: rgba(255, 77, 109, 0.16);
+  border-bottom-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.margin-banner.call b {
+  color: #fff;
+  font-weight: 800;
 }
 
 .margin-banner .mb-icon {
-  font-size: 16px;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.margin-banner.call .mb-icon {
   filter: drop-shadow(0 0 8px rgba(255, 77, 109, 0.8));
+  animation: mb-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes mb-pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
 }
 
 /* ---------- Main layout ---------- */
@@ -436,6 +481,32 @@ input:focus {
 .market-table td.num {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Short positions: quantity shown in red with a SHORT tag. */
+.market-table td.short-qty {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.market-table .short-tag {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--red-soft);
+  color: var(--red);
+  vertical-align: middle;
+  font-family: var(--sans);
+}
+
+/* Per-position maintenance margin contribution. */
+.market-table td.margin-cell {
+  color: var(--gold);
+  font-weight: 600;
 }
 
 .market-table .empty-cell {

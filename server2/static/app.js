@@ -31,6 +31,10 @@ const fmtPct = (n) => (n * 100).toFixed(2) + "%";
 const fmtNum = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const cls = (n) => (n > 0 ? "up" : n < 0 ? "down" : "flat");
 
+// Maintenance margin for shorts — keep in sync with the server's
+// MAINTENANCE_MARGIN (0.30) in src/models.rs.
+const MARGIN_REQ_PCT = 0.30;
+
 // Parse a quantity the user typed, allowing shorthand suffixes:
 //   10k / 10K -> 10000, 1.5m -> 1500000, 2b -> 2000000000.
 // Plain numbers (including decimals) pass through. Returns NaN if invalid.
@@ -264,15 +268,45 @@ function renderMargin() {
   const p = state.portfolio;
   const banner = $("margin-banner");
   if (!banner) return;
-  if (p && p.margin_call) {
-    const shortfall = Math.abs(p.equity - p.maintenance_req);
-    $("margin-banner-text").textContent =
-      `MARGIN CALL — equity ${fmtMoney(p.equity)} is below the maintenance requirement ` +
-      `${fmtMoney(p.maintenance_req)}. Short by ${fmtMoney(shortfall)}. ` +
-      `Reduce positions or the session can be liquidated.`;
-    banner.classList.remove("hidden");
-  } else {
+  if (!p) {
     banner.classList.add("hidden");
+    return;
+  }
+  const mc = $("margin-banner-text");
+  const icon = banner.querySelector(".mb-icon");
+  const short = p.short_market_value || 0;
+  const req = p.maintenance_req || 0;
+  const equity = p.equity || 0;
+
+  // No short exposure → nothing to monitor; hide the strip.
+  if (short <= 1e-9 && req <= 1e-9) {
+    banner.classList.add("hidden");
+    return;
+  }
+
+  banner.classList.remove("hidden");
+  const headroom = equity - req;
+
+  if (p.margin_call) {
+    banner.classList.remove("ok");
+    banner.classList.add("call");
+    if (icon) icon.textContent = "⚠";
+    // Estimate how many shares (across the short book) will be bought back.
+    // Overshoot is avoided by the server, which covers only enough to restore
+    // compliance; we can't know the exact split client-side, so we describe it.
+    mc.innerHTML =
+      `<b>MARGIN CALL.</b> Equity ${fmtMoney(equity)} is below the maintenance requirement ` +
+      `${fmtMoney(req)} (short exposure ${fmtMoney(short)}). Short by <b>${fmtMoney(-headroom)}</b>. ` +
+      `On the next day advance the broker will <b>buy back enough of your short positions</b> ` +
+      `to restore compliance — reducing your exposure automatically.`;
+  } else {
+    banner.classList.remove("call");
+    banner.classList.add("ok");
+    if (icon) icon.textContent = "🛡";
+    mc.innerHTML =
+      `Short exposure ${fmtMoney(short)} · maintenance requirement ${fmtMoney(req)} · ` +
+      `equity ${fmtMoney(equity)} · <b>headroom ${fmtMoney(headroom)}</b> above the call ` +
+      `(a margin call triggers if equity falls ${fmtMoney(headroom)}).`;
   }
 }
 
@@ -305,7 +339,7 @@ function renderMarket() {
   if (!state.market.length) {
     const tr = document.createElement("tr");
 
-    tr.innerHTML = `<td colspan="10" class="empty-cell">
+    tr.innerHTML = `<td colspan="11" class="empty-cell">
       No price data for this day. Check <code>/debug/data</code> on the server.
     </td>`;
     body.appendChild(tr);
@@ -313,9 +347,16 @@ function renderMarket() {
   }
 
   // Filter first, then sort a copy so we never reorder the source array.
-  const rows = state.market.filter((r) =>
-    !filter || r.instrument_id.toLowerCase().includes(filter) ||
-    r.name.toLowerCase().includes(filter));
+  const rows = state.market
+    .filter((r) =>
+      !filter || r.instrument_id.toLowerCase().includes(filter) ||
+      r.name.toLowerCase().includes(filter))
+    // Derive per-row margin requirement (30% of short market value) so it can
+    // both drive the Margin column and be sortable.
+    .map((r) => ({
+      ...r,
+      maint_req: r.position_qty < 0 ? MARGIN_REQ_PCT * Math.abs(r.position_qty) * r.price : 0,
+    }));
   const sorted = sortMarketRows(rows);
 
   for (const r of sorted) {
@@ -326,6 +367,16 @@ function renderMarket() {
     const hasRealized = Math.abs(r.realized_pnl) > 1e-9;
     const chgCls = cls(r.change_pct);
     const chgSign = r.change_pct > 0 ? "+" : "";
+    const isShort = r.position_qty < -1e-9;
+    // Position cell: show a SHORT badge for negative quantity.
+    const posCell = r.position_qty
+      ? (isShort
+        ? `<td class="num short-qty">${fmtNum(r.position_qty)}<span class="short-tag">SHORT</span></td>`
+        : `<td class="num">${fmtNum(r.position_qty)}</td>`)
+      : `<td class="num">—</td>`;
+    const marginCell = r.maint_req > 1e-9
+      ? `<td class="num margin-cell">${fmtMoney(r.maint_req)}</td>`
+      : `<td class="num">—</td>`;
     tr.innerHTML = `
       <td class="ticker">${r.instrument_id}</td>
       <td class="name">${r.name}</td>
@@ -333,11 +384,12 @@ function renderMarket() {
       <td class="num">${fmtNum(r.price)}</td>
       <td class="num">${fmtNum(r.bid)}</td>
       <td class="num">${fmtNum(r.ask)}</td>
-      <td class="num">${r.position_qty ? fmtNum(r.position_qty) : "—"}</td>
+      ${posCell}
       <td class="num ${r.position_qty ? pnlCls : ""}">${r.position_qty ? fmtMoney(r.unrealized_pnl) : "—"
       }</td>
       <td class="num ${hasRealized ? realCls : ""}">${hasRealized ? fmtMoney(r.realized_pnl) : "—"
       }</td>
+      ${marginCell}
       <td class="num ${chgCls}" title="${chgSign}${fmtNum(r.change_abs)} since start">${chgSign}${r.change_pct.toFixed(2)}%</td>`;
     tr.onclick = () => selectStock(r.instrument_id);
     body.appendChild(tr);
@@ -448,15 +500,31 @@ function updateEstimate() {
   } else {
     est = `Est. proceeds ${fmtMoney(total)} → cash becomes ${fmtMoney(cash + total)}`;
     const resulting = r.position_qty - qty;
-    if (resulting < 0) {
-      // Selling more than held opens/maintains a short.
-      const bp = state.portfolio ? state.portfolio.buying_power : 0;
+    if (resulting < -1e-9) {
+      // Selling more than held opens/extends a short. Mirror the server's
+      // margin pre-check: the resulting short book must stay under 30% of the
+      // post-trade short market value.
       const shortNote = `Opens/extends a short of ${fmtNum(-resulting)} shares`;
-      if (total > bp) {
-        warn = `⚠ Margin: equity may fall below the ${fmtPct(0.30)} requirement`;
-        est += ` · ${shortNote}`;
+      const pf = state.portfolio || { equity: 0, short_market_value: 0 };
+      const fillPx = price; // bid for market, limit price for limit
+      const heldShort = Math.max(0, -r.position_qty); // existing short magnitude
+      // New gross short MV = existing shorts (incl. this name, minus any long
+      // we're covering) + the extra we short now.
+      const existingShortMV = pf.short_market_value || 0;
+      const alreadyShortThisName = heldShort * fillPx;
+      // Existing shorts that aren't this name stay; this name's short part grows.
+      const otherShortMV = Math.max(0, existingShortMV - alreadyShortThisName);
+      const newShortThisName = (-resulting) * fillPx;
+      const newShortMV = otherShortMV + newShortThisName;
+      const req = MARGIN_REQ_PCT * newShortMV;
+      const equity = pf.equity || 0;
+      est += ` · ${shortNote}`;
+      if (equity + 1e-6 < req) {
+        warn = `⚠ Margin call: equity ${fmtMoney(equity)} would be below the ` +
+          `${fmtPct(MARGIN_REQ_PCT)} requirement ${fmtMoney(req)} — order will be REJECTED`;
       } else {
-        est += ` · ${shortNote}`;
+        const headroom = equity - req;
+        warn = `Short margin req ${fmtMoney(req)} · headroom ${fmtMoney(headroom)}`;
       }
     }
   }
