@@ -193,6 +193,19 @@ async fn handle_start_session(
     let days = p.days_per_session.unwrap_or(DEFAULT_DAYS_PER_SESSION).max(1);
     let cash = p.starting_cash.unwrap_or(DEFAULT_STARTING_CASH).max(1.0);
 
+    // Before starting a fresh session, finalize (and record on the leaderboard)
+    // any sessions this user left active — e.g. an auto run that was abandoned
+    // before reaching its last day. Without this, an interrupted session would
+    // never appear on the leaderboard. We finalize at its current day so the
+    // result reflects wherever it was when the player moved on.
+    if let Ok(active) = state.db.sessions_for_user(user_id).await {
+        for old in active.into_iter().filter(|s| s.status == "active") {
+            if let Err(e) = engine::finalize_abandoned(&state.db, &old).await {
+                tracing::warn!("failed to finalize abandoned session {}: {e}", old.id.to_hex());
+            }
+        }
+    }
+
     // Mode: "manual" (default) or "auto". Auto needs a positive interval.
     let mode = match p.mode.as_deref() {
         Some("auto") => "auto".to_string(),

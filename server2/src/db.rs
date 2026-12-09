@@ -516,6 +516,17 @@ impl Db {
         Ok(())
     }
 
+    /// Whether a leaderboard entry already exists for the given session.
+    /// Used to keep finalization idempotent (one row per completed session).
+    pub async fn has_leaderboard_entry(&self, session_id: ObjectId) -> Result<bool> {
+        let count = self
+            .db
+            .collection::<LeaderboardEntry>("leaderboard")
+            .count_documents(doc! { "sessionId": session_id }, None)
+            .await?;
+        Ok(count > 0)
+    }
+
     /// Top entries ordered by total P&L (dollars) descending, then by return
     /// percentage as a tiebreaker.
     pub async fn leaderboard_top(&self, limit: i64) -> Result<Vec<LeaderboardEntry>> {

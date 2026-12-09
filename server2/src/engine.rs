@@ -764,7 +764,28 @@ async fn enforce_margin(db: &Db, s: &mut GameSession) -> Result<Option<Liquidati
     }))
 }
 
+/// Finalize a session that was left active (e.g. the player started a new
+/// session before an auto run reached its last day). Marks the book at the
+/// current day, closes the session, and records a leaderboard entry so the
+/// player's result is preserved. No-op if the session is already completed.
+pub async fn finalize_abandoned(db: &Db, s: &GameSession) -> Result<()> {
+    if s.status != "active" {
+        return Ok(());
+    }
+    // Capture equity as of the current day before closing.
+    mark_book(db, s).await?;
+    db.complete_session(s.id).await?;
+    // Reload so status/ended_at are fresh, then write the result + leaderboard.
+    let refreshed = db.get_session(s.id).await?.unwrap_or_else(|| s.clone());
+    finalize_result(db, &refreshed).await?;
+    Ok(())
+}
+
 /// Produce the end-of-session result and persist it to game_results.
+///
+/// Idempotent per session: if a leaderboard entry already exists for this
+/// session it will not insert a second one, so concurrent finalize paths
+/// (auto-tick vs. starting a new session) can't create duplicate rows.
 pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultData> {
     let points = db.pnl_for(s.id).await?;
     let final_equity = points.last().map(|p| p.equity).unwrap_or(s.cash);
@@ -790,7 +811,19 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
     };
     db.insert_result(&result).await?;
 
-    // Record an all-time leaderboard entry for this completed session.
+    // Record an all-time leaderboard entry for this completed session, unless
+    // one already exists (keeps finalization idempotent across concurrent paths).
+    if db.has_leaderboard_entry(s.id).await? {
+        return Ok(SessionResultData {
+            session_id: s.id.to_hex(),
+            starting_cash: s.starting_cash,
+            final_equity,
+            pnl,
+            pnl_pct,
+            days_played,
+            max_drawdown,
+        });
+    }
     let entry = LeaderboardEntry {
         id: None,
         user_id: Some(s.user_id),

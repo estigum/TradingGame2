@@ -95,9 +95,18 @@ async fn auto_advance_tick(state: &Arc<AppState>) -> anyhow::Result<()> {
             Ok(_) => {
                 tracing::info!("auto-advanced session {}", s.id.to_hex());
             }
-            // Reaching the end or a non-active session is not an error worth spamming.
+            // Reaching the end is expected and not worth warning about; any
+            // other failure is logged at warn so a stalled auto session is
+            // visible in the server log rather than silently stuck.
             Err(e) => {
-                tracing::debug!("auto-advance skipped session {}: {e}", s.id.to_hex());
+                let msg = e.to_string();
+                if msg.contains("reached the last available game day")
+                    || msg.contains("session is not active")
+                {
+                    tracing::debug!("auto-advance skipped session {}: {msg}", s.id.to_hex());
+                } else {
+                    tracing::warn!("auto-advance failed for session {}: {msg}", s.id.to_hex());
+                }
             }
         }
     }
