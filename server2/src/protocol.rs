@@ -15,8 +15,11 @@ pub struct ClientMessage {
     pub msg_type: String,
     #[serde(default)]
     pub payload: Value,
-    /// Optional client-chosen id echoed back on the reply (for request/response pairing).
+    /// Optional client-chosen id echoed back on the reply (for request/response
+    /// pairing). Parsed for protocol completeness; the server does not currently
+    /// echo it, hence `allow(dead_code)`.
     #[serde(default)]
+    #[allow(dead_code)]
     pub request_id: Option<String>,
 }
 
@@ -77,6 +80,9 @@ fn default_order_type() -> String {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CancelOrderPayload {
+    /// Sent by the client but not needed to cancel (the order id is globally
+    /// unique); kept to document the full payload shape.
+    #[allow(dead_code)]
     pub session_id: String,
     pub order_id: String,
 }
@@ -241,16 +247,6 @@ pub enum ServerMessage {
     Leaderboard { entries: Vec<LeaderboardRow> },
     /// The user's game data was wiped; the client should start fresh.
     ResetDone { message: String },
-    /// A summary of a completed session.
-    SessionResult {
-        session_id: String,
-        starting_cash: f64,
-        final_equity: f64,
-        pnl: f64,
-        pnl_pct: f64,
-        days_played: i64,
-        max_drawdown: f64,
-    },
     /// A generic error reply.
     Error { message: String },
 }

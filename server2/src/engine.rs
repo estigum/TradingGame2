@@ -61,39 +61,69 @@ pub async fn portfolio_state(db: &Db, s: &GameSession) -> Result<PortfolioState>
     let price_by: HashMap<&str, f64> =
         bars.iter().map(|b| (b.instrument_id.as_str(), b.price)).collect();
 
+    // Pair each held position with its mark price (falling back to cost basis
+    // if a bar is unexpectedly missing), then hand the pure math to a helper.
+    let marks: Vec<PositionMark> = positions
+        .iter()
+        .map(|p| {
+            let price = price_by
+                .get(p.instrument_id.as_str())
+                .copied()
+                .unwrap_or(p.avg_cost);
+            PositionMark {
+                quantity: p.quantity,
+                price,
+            }
+        })
+        .collect();
+
+    Ok(compute_portfolio(s.cash, s.starting_cash, &marks))
+}
+
+/// A held quantity paired with its current mark price. The minimal input the
+/// portfolio math needs.
+#[derive(Debug, Clone, Copy)]
+pub struct PositionMark {
+    pub quantity: f64,
+    pub price: f64,
+}
+
+/// Pure portfolio math: turn cash + starting cash + marked positions into a
+/// [`PortfolioState`]. No I/O, so it is the unit under test.
+///
+/// Equity = cash + Σ(qty × price). For shorts qty is negative and the proceeds
+/// already sit in cash, so this stays correct. Maintenance requirement is
+/// `MAINTENANCE_MARGIN` of gross short market value; a call happens when equity
+/// dips below that requirement.
+pub fn compute_portfolio(
+    cash: f64,
+    starting_cash: f64,
+    positions: &[PositionMark],
+) -> PortfolioState {
     let mut position_value = 0.0;
     let mut short_market_value = 0.0;
-    for p in &positions {
-        let price = price_by
-            .get(p.instrument_id.as_str())
-            .copied()
-            // No bar for this day (shouldn't happen) — fall back to cost basis.
-            .unwrap_or(p.avg_cost);
-        let mv = p.quantity * price;
+    for p in positions {
+        let mv = p.quantity * p.price;
         position_value += mv;
         if p.quantity < 0.0 {
             short_market_value += -mv; // magnitude of the short exposure
         }
     }
 
-    let equity = s.cash + position_value;
-    let pnl = equity - s.starting_cash;
-    let pnl_pct = if s.starting_cash != 0.0 {
-        pnl / s.starting_cash
+    let equity = cash + position_value;
+    let pnl = equity - starting_cash;
+    let pnl_pct = if starting_cash != 0.0 {
+        pnl / starting_cash
     } else {
         0.0
     };
 
-    // Maintenance requirement is 30% of the (gross) short market value.
     let maintenance_req = MAINTENANCE_MARGIN * short_market_value;
     let margin_call = equity < maintenance_req - 1e-6;
-
-    // Buying power: equity available beyond the maintenance holdback on shorts.
-    // (Longs are funded by cash already; shorts consume margin.)
     let buying_power = equity - maintenance_req;
 
-    Ok(PortfolioState {
-        cash: s.cash,
+    PortfolioState {
+        cash,
         position_value,
         equity,
         pnl,
@@ -102,7 +132,7 @@ pub async fn portfolio_state(db: &Db, s: &GameSession) -> Result<PortfolioState>
         buying_power,
         maintenance_req,
         margin_call,
-    })
+    }
 }
 
 /// Build the visible market snapshot: every equity at `current_day`, joined
@@ -252,69 +282,25 @@ async fn apply_fill_impl(
 ) -> Result<Trade> {
     let notional = quantity * price;
 
-    // Cash movement is by signed side: a buy pays cash, a sell receives it.
-    // For shorts this is exactly right: opening a short (a "sell") credits the
-    // proceeds to cash, and covering (a "buy") pays them back.
-    if side == "buy" {
-        if !force && s.cash + 1e-6 < notional {
-            return Err(anyhow!("insufficient cash for this buy"));
-        }
-        s.cash -= notional;
-    } else {
-        s.cash += notional;
+    // Cash pre-check for buys (forced fills, e.g. liquidation, skip this).
+    if side == "buy" && !force && s.cash + 1e-6 < notional {
+        return Err(anyhow!("insufficient cash for this buy"));
     }
 
-    // Position accounting works on a signed quantity: positive = long,
-    // negative = short. `qty_delta` is how the position moves this fill.
+    // Existing position (defaults to flat).
     let existing = db.get_position(s.id, instrument_id).await?;
     let (old_qty, old_cost) = existing
         .as_ref()
         .map(|p| (p.quantity, p.avg_cost))
         .unwrap_or((0.0, 0.0));
 
-    let qty_delta = if side == "buy" { quantity } else { -quantity };
-    let new_qty = old_qty + qty_delta;
-
-    // Realized P&L is booked whenever a fill reduces the existing position
-    // (same-sign reduction). It is computed against the position's avg cost:
-    //   - closing/cutting a LONG (sell):  qty_closed * (price - avg_cost)
-    //   - closing/cutting a SHORT (buy):  qty_closed * (avg_cost - price)
-    let mut realized_pnl = 0.0;
-    let reduces = (old_qty > 1e-9 && side == "sell") || (old_qty < -1e-9 && side == "buy");
-    if reduces {
-        let closed = quantity.min(old_qty.abs());
-        realized_pnl = if old_qty > 0.0 {
-            closed * (price - old_cost) // long: sell above cost = profit
-        } else {
-            closed * (old_cost - price) // short: buy below cost = profit
-        };
-    }
-
-    // New average cost:
-    //   - if direction flips or a fresh position opens, avg cost = fill price
-    //   - if adding to the same side, weighted average
-    //   - if fully or partially closing, avg cost is unchanged while the
-    //     remaining position keeps the same direction.
-    let new_cost = if new_qty.abs() < 1e-9 {
-        0.0
-    } else if old_qty.abs() < 1e-9 {
-        // Opening brand new position (long or short).
-        price
-    } else if (old_qty > 0.0) == (new_qty > 0.0) {
-        // Same direction: weighted average if adding, else unchanged on reduction.
-        if qty_delta.abs() > 1e-9 && (qty_delta > 0.0) == (old_qty > 0.0) {
-            let total = old_qty.abs() + quantity;
-            (old_qty.abs() * old_cost + quantity * price) / total
-        } else {
-            old_cost
-        }
-    } else {
-        // Direction flipped (e.g. long -> short): leftover opens at fill price.
-        price
-    };
+    // All the bookkeeping math lives in one pure, unit-tested helper.
+    let book = apply_fill_to_book(s.cash, old_qty, old_cost, side, quantity, price)?;
+    s.cash = book.cash;
 
     db.set_cash(s.id, s.cash).await?;
-    db.upsert_position(s.id, instrument_id, new_qty, new_cost).await?;
+    db.upsert_position(s.id, instrument_id, book.new_qty, book.new_cost)
+        .await?;
 
     let trade = Trade {
         id: ObjectId::new(),
@@ -328,13 +314,96 @@ async fn apply_fill_impl(
         price,
         notional,
         fees: 0.0,
-        realized_pnl,
+        realized_pnl: book.realized_pnl,
         game_day: s.current_day,
         timestamp: bar_timestamp,
         created_at: Utc::now(),
     };
     db.insert_trade(&trade).await?;
     Ok(trade)
+}
+
+/// The result of applying one fill to an account's cash + a single position.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FillResult {
+    pub cash: f64,
+    pub new_qty: f64,
+    pub new_cost: f64,
+    pub realized_pnl: f64,
+}
+
+/// Pure fill math: given the account's cash and the current position in one
+/// instrument, apply a buy/sell of `quantity` at `price` and return the new
+/// cash, resulting signed quantity, new average cost, and realized P&L.
+///
+/// Conventions: signed quantity (positive = long, negative = short); buys add
+/// cash cost and shares, sells receive cash and remove shares. Realized P&L is
+/// booked only when a fill reduces an existing same-direction position:
+///   * cut a long (sell):  closed × (price − avg_cost)
+///   * cover a short (buy): closed × (avg_cost − price)
+/// Returns an error only for a negative quantity.
+pub fn apply_fill_to_book(
+    cash: f64,
+    old_qty: f64,
+    old_cost: f64,
+    side: &str,
+    quantity: f64,
+    price: f64,
+) -> Result<FillResult> {
+    if quantity < 0.0 {
+        return Err(anyhow!("quantity must be non-negative"));
+    }
+    let notional = quantity * price;
+
+    // Cash: a buy pays, a sell receives. (Shorting credits proceeds — correct.)
+    let new_cash = if side == "buy" {
+        cash - notional
+    } else {
+        cash + notional
+    };
+
+    let qty_delta = if side == "buy" { quantity } else { -quantity };
+    let new_qty = old_qty + qty_delta;
+
+    // Realized P&L when reducing an existing same-sign position.
+    let mut realized_pnl = 0.0;
+    let reduces = (old_qty > 1e-9 && side == "sell") || (old_qty < -1e-9 && side == "buy");
+    if reduces {
+        let closed = quantity.min(old_qty.abs());
+        realized_pnl = if old_qty > 0.0 {
+            closed * (price - old_cost)
+        } else {
+            closed * (old_cost - price)
+        };
+    }
+
+    // New average cost:
+    //   * flat result → 0
+    //   * fresh position → fill price
+    //   * adding to same direction → weighted average
+    //   * reducing same direction → unchanged
+    //   * direction flip → leftover opens at fill price
+    let new_cost = if new_qty.abs() < 1e-9 {
+        0.0
+    } else if old_qty.abs() < 1e-9 {
+        price
+    } else if (old_qty > 0.0) == (new_qty > 0.0) {
+        if qty_delta.abs() > 1e-9 && (qty_delta > 0.0) == (old_qty > 0.0) {
+            let total = old_qty.abs() + quantity;
+            (old_qty.abs() * old_cost + quantity * price) / total
+        } else {
+            old_cost
+        }
+    } else {
+        price
+    };
+
+    Ok(FillResult {
+        cash: new_cash,
+        new_qty,
+        new_cost,
+        realized_pnl,
+    })
 }
 
 /// The outcome of an order request.
@@ -661,9 +730,21 @@ pub async fn advance_day(
 
     // Let the computer opponent trade on the new day, then record its equity.
     if s.vs_computer {
-        if let Err(e) = ai::take_turn(db, &mut s).await {
+        match ai::take_turn(db, &mut s).await {
+            Ok(fills) => {
+                for f in &fills {
+                    tracing::debug!(
+                        "AI {} {} {} @ {:.2} (session {})",
+                        f.side,
+                        f.quantity,
+                        f.instrument_id,
+                        f.price,
+                        s.id.to_hex()
+                    );
+                }
+            }
             // An AI error must never break the player's day.
-            tracing::warn!("AI turn failed for session {}: {e}", s.id.to_hex());
+            Err(e) => tracing::warn!("AI turn failed for session {}: {e}", s.id.to_hex()),
         }
     }
 
@@ -797,7 +878,18 @@ pub async fn finalize_abandoned(db: &Db, s: &GameSession) -> Result<()> {
 /// (auto-tick vs. starting a new session) can't create duplicate rows.
 pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultData> {
     let points = db.pnl_for(s.id).await?;
-    let final_equity = points.last().map(|p| p.equity).unwrap_or(s.cash);
+
+    // Final equity is the account's mark-to-market on the session's final day.
+    // Prefer a live computation (identical to how the header/portfolio show it
+    // to the player) so the leaderboard matches what they saw on screen. Fall
+    // back to the last P&L point, then to raw cash, only if the live mark fails.
+    let final_equity = match portfolio_state(db, s).await {
+        Ok(pf) => pf.equity,
+        Err(e) => {
+            tracing::warn!("finalize: live mark failed, using curve/cash: {e}");
+            points.last().map(|p| p.equity).unwrap_or(s.cash)
+        }
+    };
     let pnl = final_equity - s.starting_cash;
     let pnl_pct = if s.starting_cash != 0.0 {
         pnl / s.starting_cash
@@ -838,19 +930,96 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
 
     // Record an all-time leaderboard entry for this completed session, unless
     // one already exists (keeps finalization idempotent across concurrent paths).
-    if db.has_leaderboard_entry(s.id).await? {
-        return Ok(SessionResultData {
-            session_id: s.id.to_hex(),
+    // We also skip *zero-progress* sessions (never advanced a day and made no
+    // trades) — those are just "start then immediately restart" noise that
+    // would otherwise clutter the board with a $0 / 0% row.
+    let made_progress = s.current_day > s.start_day || !db.trades_for(s.id).await?.is_empty();
+    if made_progress && !db.has_leaderboard_entry(s.id).await? {
+        let entry = LeaderboardEntry {
+            id: None,
+            user_id: Some(s.user_id),
+            username: s.username.clone(),
+            session_id: Some(s.id),
             starting_cash: s.starting_cash,
-            final_equity,
+            final_balance: final_equity,
             pnl,
             pnl_pct,
             days_played,
             max_drawdown,
-            opponent,
-            player_won,
-        });
+            mode: if s.mode.is_empty() {
+                "manual".to_string()
+            } else {
+                s.mode.clone()
+            },
+            completed_at: Utc::now(),
+        };
+        db.insert_leaderboard_entry(&entry).await?;
     }
+
+    Ok(SessionResultData {
+        session_id: s.id.to_hex(),
+        starting_cash: s.starting_cash,
+        final_equity,
+        pnl,
+        pnl_pct,
+        days_played,
+        max_drawdown,
+        opponent,
+        player_won,
+    })
+}
+
+/// Recompute a session's final result from *live* state (positions marked at
+/// the session's current day) and upsert its leaderboard row (keyed by
+/// sessionId) plus a fresh game_results row. Use this to repair a leaderboard
+/// entry that recorded the wrong equity, without replaying the session.
+///
+/// This does not change the session's status; it just reports and repairs. It
+/// works on both active and completed sessions.
+pub async fn recompute_result(db: &Db, s: &GameSession) -> Result<SessionResultData> {
+    // Mark the book once so the stored curve ends at the recomputed equity.
+    let pf = portfolio_state(db, s).await?;
+    mark_book(db, s).await?;
+
+    let points = db.pnl_for(s.id).await?;
+    let final_equity = pf.equity;
+    let pnl = final_equity - s.starting_cash;
+    let pnl_pct = if s.starting_cash != 0.0 {
+        pnl / s.starting_cash
+    } else {
+        0.0
+    };
+    let max_drawdown = max_drawdown(&points);
+    let days_played = s.current_day - s.start_day + 1;
+
+    let (opponent, player_won) = if s.vs_computer {
+        match ai::state(db, s).await {
+            Ok(opp) => {
+                let won = pnl > opp.pnl;
+                (Some(opp), Some(won))
+            }
+            Err(_) => (None, None),
+        }
+    } else {
+        (None, None)
+    };
+
+    // Refresh game_results (insert a corrected row; the original stays as
+    // history). We don't delete prior rows — they're an audit trail.
+    let result = GameResult {
+        id: None,
+        user_id: s.user_id,
+        username: s.username.clone(),
+        session_id: Some(s.id),
+        login_time: Utc::now(),
+        final_balance: final_equity,
+        pnl,
+        days_played,
+        created_at: Utc::now(),
+    };
+    db.insert_result(&result).await?;
+
+    // Upsert the leaderboard row in place (one row per session).
     let entry = LeaderboardEntry {
         id: None,
         user_id: Some(s.user_id),
@@ -869,7 +1038,7 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
         },
         completed_at: Utc::now(),
     };
-    db.insert_leaderboard_entry(&entry).await?;
+    db.upsert_leaderboard_entry(&entry).await?;
 
     Ok(SessionResultData {
         session_id: s.id.to_hex(),
@@ -886,14 +1055,23 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
 
 /// Max drawdown as a fraction of peak equity across the equity curve.
 fn max_drawdown(points: &[PnlSnapshot]) -> f64 {
+    let equities: Vec<f64> = points.iter().map(|p| p.equity).collect();
+    max_drawdown_equities(&equities)
+}
+
+/// Pure max-drawdown over a sequence of equity values (in chronological order).
+/// Returns the largest peak-to-trough decline as a fraction of the running
+/// peak (0.0 for a curve that only rises or is empty). Non-positive peaks are
+/// ignored so a wiped-out account doesn't divide by zero.
+pub fn max_drawdown_equities(equities: &[f64]) -> f64 {
     let mut peak = f64::MIN;
     let mut max_dd = 0.0;
-    for p in points {
-        if p.equity > peak {
-            peak = p.equity;
+    for &equity in equities {
+        if equity > peak {
+            peak = equity;
         }
         if peak > 0.0 {
-            let dd = (peak - p.equity) / peak;
+            let dd = (peak - equity) / peak;
             if dd > max_dd {
                 max_dd = dd;
             }
@@ -929,3 +1107,277 @@ pub async fn pnl_points(db: &Db, s: &GameSession) -> Result<Vec<PnlPoint>> {
         })
         .collect())
 }
+
+// -------------------------------------------------------------------------
+// Tests — the financial calculations, in isolation from Mongo.
+// -------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{GameSession, DEFAULT_DAYS_PER_SESSION};
+    use mongodb::bson::oid::ObjectId;
+
+    /// Assert two floats are equal within a relative/absolute tolerance.
+    fn approx(a: f64, b: f64) {
+        let tol = 1e-6 + 1e-9 * a.abs().max(b.abs());
+        assert!(
+            (a - b).abs() <= tol,
+            "expected {b}, got {a} (diff {})",
+            (a - b).abs()
+        );
+    }
+
+    // ----- compute_portfolio ------------------------------------------------
+
+    #[test]
+    fn portfolio_empty_is_just_cash() {
+        let pf = compute_portfolio(1_000.0, 1_000.0, &[]);
+        approx(pf.equity, 1_000.0);
+        approx(pf.position_value, 0.0);
+        approx(pf.pnl, 0.0);
+        approx(pf.pnl_pct, 0.0);
+        approx(pf.short_market_value, 0.0);
+        approx(pf.maintenance_req, 0.0);
+        assert!(!pf.margin_call);
+    }
+
+    #[test]
+    fn portfolio_long_gain() {
+        // Bought 10 @ implied 100 cost, now marked 110 → +100 unrealized.
+        let cash = 0.0;
+        let marks = [PositionMark { quantity: 10.0, price: 110.0 }];
+        let pf = compute_portfolio(cash, 1_000.0, &marks);
+        approx(pf.position_value, 1_100.0);
+        approx(pf.equity, 1_100.0);
+        approx(pf.pnl, 100.0);
+        approx(pf.pnl_pct, 0.10);
+        approx(pf.short_market_value, 0.0);
+        assert!(!pf.margin_call);
+    }
+
+    #[test]
+    fn portfolio_short_equity_uses_proceeds_in_cash() {
+        // Short 10 @ 100 → proceeds 1,000 credited to cash. Now price 90.
+        // Equity = cash(1000) + qty(-10)*price(90) = 1000 - 900 = 100.
+        let cash = 1_000.0;
+        let marks = [PositionMark { quantity: -10.0, price: 90.0 }];
+        let pf = compute_portfolio(cash, 1_000.0, &marks);
+        approx(pf.position_value, -900.0);
+        approx(pf.equity, 100.0);
+        approx(pf.short_market_value, 900.0);
+        approx(pf.maintenance_req, MAINTENANCE_MARGIN * 900.0); // 270
+        approx(pf.pnl, -900.0);
+        // Equity 100 < requirement 270 → margin call.
+        assert!(pf.margin_call);
+    }
+
+    #[test]
+    fn portfolio_short_small_is_not_a_call() {
+        // Start 1000, short 1 @ 100 → proceeds credited, so cash = 1100.
+        // Mark at 110: equity = 1100 + (-1 * 110) = 990; req = 0.30 * 110 = 33.
+        // 990 is well above 33 → no margin call (just a small loss on the short).
+        let cash = 1_100.0;
+        let marks = [PositionMark { quantity: -1.0, price: 110.0 }];
+        let pf = compute_portfolio(cash, 1_000.0, &marks);
+        approx(pf.position_value, -110.0);
+        approx(pf.equity, 990.0);
+        approx(pf.pnl, -10.0);
+        approx(pf.short_market_value, 110.0);
+        approx(pf.maintenance_req, MAINTENANCE_MARGIN * 110.0); // 33
+        assert!(!pf.margin_call);
+    }
+
+    #[test]
+    fn portfolio_mixed_long_and_short() {
+        // Long 5 @120 = +600; short 2 @80 = -160. Cash 0.
+        let marks = [
+            PositionMark { quantity: 5.0, price: 120.0 },
+            PositionMark { quantity: -2.0, price: 80.0 },
+        ];
+        let pf = compute_portfolio(0.0, 1_000.0, &marks);
+        approx(pf.position_value, 440.0); // 600 - 160
+        approx(pf.equity, 440.0);
+        approx(pf.short_market_value, 160.0);
+        approx(pf.maintenance_req, MAINTENANCE_MARGIN * 160.0);
+        approx(pf.buying_power, 440.0 - MAINTENANCE_MARGIN * 160.0);
+    }
+
+    #[test]
+    fn portfolio_zero_starting_cash_has_zero_pct() {
+        let pf = compute_portfolio(0.0, 0.0, &[]);
+        approx(pf.pnl_pct, 0.0); // no divide-by-zero
+    }
+
+    // ----- apply_fill_to_book ----------------------------------------------
+
+    #[test]
+    fn fill_open_long() {
+        // Flat, buy 10 @ 50, cash 1000 → cash 500, qty 10, cost 50, no realized.
+        let r = apply_fill_to_book(1_000.0, 0.0, 0.0, "buy", 10.0, 50.0).unwrap();
+        approx(r.cash, 500.0);
+        approx(r.new_qty, 10.0);
+        approx(r.new_cost, 50.0);
+        approx(r.realized_pnl, 0.0);
+    }
+
+    #[test]
+    fn fill_add_long_weighted_average_cost() {
+        // Held 10 @ 50; buy 10 @ 60 → qty 20, cost (10*50+10*60)/20 = 55.
+        let r = apply_fill_to_book(0.0, 10.0, 50.0, "buy", 10.0, 60.0).unwrap();
+        approx(r.new_qty, 20.0);
+        approx(r.new_cost, 55.0);
+        approx(r.cash, -600.0);
+        approx(r.realized_pnl, 0.0);
+    }
+
+    #[test]
+    fn fill_partial_close_long_realizes_gain() {
+        // Held 20 @ 50; sell 5 @ 70 → qty 15, cost unchanged 50, realized 5*(70-50)=100.
+        let r = apply_fill_to_book(0.0, 20.0, 50.0, "sell", 5.0, 70.0).unwrap();
+        approx(r.new_qty, 15.0);
+        approx(r.new_cost, 50.0); // unchanged
+        approx(r.cash, 350.0); // 5*70
+        approx(r.realized_pnl, 100.0);
+    }
+
+    #[test]
+    fn fill_full_close_long_resets_cost() {
+        // Held 10 @ 50; sell all 10 @ 40 → qty 0, cost 0, realized 10*(40-50) = -100.
+        let r = apply_fill_to_book(0.0, 10.0, 50.0, "sell", 10.0, 40.0).unwrap();
+        approx(r.new_qty, 0.0);
+        approx(r.new_cost, 0.0);
+        approx(r.realized_pnl, -100.0);
+    }
+
+    #[test]
+    fn fill_long_flips_to_short() {
+        // Held 5 @ 50; sell 8 @ 60 → qty -3, cost = fill price 60,
+        // realized on the 5 closed long: 5*(60-50)=50 (only old-held qty closes).
+        let r = apply_fill_to_book(0.0, 5.0, 50.0, "sell", 8.0, 60.0).unwrap();
+        approx(r.new_qty, -3.0);
+        approx(r.new_cost, 60.0);
+        approx(r.realized_pnl, 50.0); // closed = min(8,5)=5
+    }
+
+    #[test]
+    fn fill_open_short_credits_cash() {
+        // Flat, sell 10 @ 100 → qty -10, cash +1000, cost 100, no realized.
+        let r = apply_fill_to_book(0.0, 0.0, 0.0, "sell", 10.0, 100.0).unwrap();
+        approx(r.new_qty, -10.0);
+        approx(r.new_cost, 100.0);
+        approx(r.cash, 1_000.0);
+        approx(r.realized_pnl, 0.0);
+    }
+
+    #[test]
+    fn fill_partial_cover_short_realizes_gain() {
+        // Short 10 @ 100; buy 4 @ 80 → qty -6, cost unchanged 100,
+        // realized 4*(100-80)=80.
+        let r = apply_fill_to_book(0.0, -10.0, 100.0, "buy", 4.0, 80.0).unwrap();
+        approx(r.new_qty, -6.0);
+        approx(r.new_cost, 100.0);
+        approx(r.realized_pnl, 80.0);
+    }
+
+    #[test]
+    fn fill_add_to_short_weighted_average() {
+        // Short 10 @ 100; sell 10 more @ 120 → qty -20, cost (10*100+10*120)/20 = 110.
+        let r = apply_fill_to_book(0.0, -10.0, 100.0, "sell", 10.0, 120.0).unwrap();
+        approx(r.new_qty, -20.0);
+        approx(r.new_cost, 110.0);
+        approx(r.realized_pnl, 0.0);
+    }
+
+    #[test]
+    fn fill_short_flips_to_long() {
+        // Short 5 @ 100; buy 8 @ 90 → qty +3, cost = 90,
+        // realized on closing the 5 short: 5*(100-90)=50.
+        let r = apply_fill_to_book(0.0, -5.0, 100.0, "buy", 8.0, 90.0).unwrap();
+        approx(r.new_qty, 3.0);
+        approx(r.new_cost, 90.0);
+        approx(r.realized_pnl, 50.0);
+    }
+
+    #[test]
+    fn fill_negative_quantity_is_error() {
+        assert!(apply_fill_to_book(1_000.0, 0.0, 0.0, "buy", -1.0, 10.0).is_err());
+    }
+
+    // ----- max_drawdown_equities -------------------------------------------
+
+    #[test]
+    fn drawdown_empty_or_monotonic_is_zero() {
+        approx(max_drawdown_equities(&[]), 0.0);
+        approx(max_drawdown_equities(&[100.0, 110.0, 120.0]), 0.0);
+    }
+
+    #[test]
+    fn drawdown_simple() {
+        // Peak 120, trough 90 → (120-90)/120 = 0.25.
+        approx(max_drawdown_equities(&[100.0, 120.0, 90.0, 100.0]), 0.25);
+    }
+
+    #[test]
+    fn drawdown_uses_running_peak() {
+        // Peaks/troughs: 100→200 (peak 200), drop to 150 → 50/200 = 0.25.
+        approx(max_drawdown_equities(&[100.0, 200.0, 150.0, 180.0]), 0.25);
+    }
+
+    #[test]
+    fn drawdown_ignores_non_positive_peak() {
+        // Start at 0 then a loss can't divide by zero.
+        approx(max_drawdown_equities(&[0.0, -10.0]), 0.0);
+    }
+
+    // ----- session_state ----------------------------------------------------
+
+    fn sample_session(start_day: i64, days: i64, current: i64, mode: &str) -> GameSession {
+        GameSession {
+            id: ObjectId::new(),
+            user_id: ObjectId::new(),
+            username: "tester".into(),
+            starting_cash: 1_000.0,
+            cash: 1_000.0,
+            start_day,
+            days_per_session: days,
+            current_day: current,
+            status: "active".into(),
+            mode: mode.into(),
+            auto_advance_secs: None,
+            paused: false,
+            last_advance_at: None,
+            created_at: Utc::now(),
+            ended_at: None,
+            vs_computer: false,
+            ai_cash: 0.0,
+            ai_starting_cash: 0.0,
+        }
+    }
+
+    #[test]
+    fn session_days_remaining_counts_down() {
+        let s = sample_session(0, 10, 3, "manual");
+        let st = session_state(&s, 100);
+        // planned_end = 0+10-1 = 9; remaining = 9-3 = 6.
+        assert_eq!(st.days_remaining, 6);
+        assert!(st.next_advance_in_secs.is_none()); // manual
+    }
+
+    #[test]
+    fn session_planned_end_clamped_to_last_day() {
+        // Ask for 40 days but only 5 are available (last day 4).
+        let s = sample_session(0, DEFAULT_DAYS_PER_SESSION, 0, "manual");
+        let st = session_state(&s, 4);
+        // planned_end = min(0+40, 4+1)-1 = 4; remaining = 4-0 = 4.
+        assert_eq!(st.days_remaining, 4);
+    }
+
+    #[test]
+    fn session_days_remaining_never_negative() {
+        let s = sample_session(0, 5, 10, "manual");
+        let st = session_state(&s, 100);
+        assert_eq!(st.days_remaining, 0);
+    }
+}
+

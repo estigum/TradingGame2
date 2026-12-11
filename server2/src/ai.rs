@@ -122,6 +122,41 @@ async fn sell(
     Ok(())
 }
 
+/// Compute a momentum score (fractional return over `LOOKBACK` days) from a
+/// price series of `(day, price)` pairs. Returns `None` if there isn't enough
+/// data or a usable base price. Pure, so it can be unit-tested directly.
+pub fn momentum_score(mut pts: Vec<(i64, f64)>, lookback: i64) -> Option<f64> {
+    pts.sort_by_key(|(d, _)| *d);
+    if pts.len() < 2 {
+        return None;
+    }
+    let latest = pts.last().map(|(_, p)| *p)?;
+    let latest_day = pts.last().map(|(d, _)| *d)?;
+    let target_day = latest_day - lookback;
+    // Nearest price at or before the lookback point; else the earliest we have.
+    let base = pts
+        .iter()
+        .rev()
+        .find(|(d, _)| *d <= target_day)
+        .or_else(|| pts.first())
+        .map(|(_, p)| *p)?;
+    if base.abs() < 1e-9 {
+        return None;
+    }
+    Some((latest - base) / base)
+}
+
+/// From `(instrument, score)` pairs, pick the names to hold: positive-momentum
+/// scores above `MIN_SIGNAL`, strongest first, capped at `top_n`. Pure.
+pub fn select_wanted(mut scores: Vec<(String, f64)>, top_n: usize) -> Vec<(String, f64)> {
+    scores.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    scores
+        .into_iter()
+        .filter(|(_, r)| *r > MIN_SIGNAL)
+        .take(top_n)
+        .collect()
+}
+
 /// Advance the AI one trading day: rebalance toward the current momentum
 /// leaders using only its own cash/positions. Returns the fills performed.
 pub async fn take_turn(db: &Db, s: &mut GameSession) -> anyhow::Result<Vec<AiFill>> {
@@ -142,7 +177,7 @@ pub async fn take_turn(db: &Db, s: &mut GameSession) -> anyhow::Result<Vec<AiFil
 
     // Momentum scores: return over the last LOOKBACK days, per instrument.
     let history = db.bars_up_to_day(day).await?;
-    // instrument -> { day -> price }
+    // instrument -> Vec<(day, price)>
     let mut series: HashMap<String, Vec<(i64, f64)>> = HashMap::new();
     for b in &history {
         series
@@ -150,38 +185,15 @@ pub async fn take_turn(db: &Db, s: &mut GameSession) -> anyhow::Result<Vec<AiFil
             .or_default()
             .push((b.game_day, b.price));
     }
-    let mut score: Vec<(String, f64)> = Vec::new();
-    for (iid, mut pts) in series {
-        pts.sort_by_key(|(d, _)| *d);
-        if pts.len() < 2 {
-            continue;
+    let mut scores: Vec<(String, f64)> = Vec::new();
+    for (iid, pts) in series {
+        if let Some(ret) = momentum_score(pts, LOOKBACK) {
+            scores.push((iid, ret));
         }
-        let latest = *pts.last().map(|(_, p)| p).unwrap_or(&0.0);
-        // Find the price ~LOOKBACK days back (or the earliest available).
-        let target_day = pts.last().map(|(d, _)| *d).unwrap_or(day) - LOOKBACK;
-        let base = pts
-            .iter()
-            .rev()
-            .find(|(d, _)| *d <= target_day)
-            .or_else(|| pts.first())
-            .map(|(_, p)| *p)
-            .unwrap_or(latest);
-        if base.abs() < 1e-9 {
-            continue;
-        }
-        let ret = (latest - base) / base;
-        score.push((iid, ret));
     }
-    // Strongest first.
-    score.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
 
     // The set we want to hold: top-N positive-momentum names above threshold.
-    let wanted: Vec<(String, f64)> = score
-        .iter()
-        .filter(|(_, r)| *r > MIN_SIGNAL)
-        .take(TOP_N)
-        .cloned()
-        .collect();
+    let wanted = select_wanted(scores, TOP_N);
     let wanted_ids: std::collections::HashSet<String> =
         wanted.iter().map(|(id, _)| id.clone()).collect();
 
@@ -244,7 +256,7 @@ pub async fn take_turn(db: &Db, s: &mut GameSession) -> anyhow::Result<Vec<AiFil
                 Some(&b) if b > 1e-9 => b,
                 _ => continue,
             };
-            let mut qty = (-delta_value / bid).floor().min(current_qty.floor());
+            let qty = (-delta_value / bid).floor().min(current_qty.floor());
             if qty >= 1.0 {
                 sell(db, s, iid, qty, bid).await?;
                 fills.push(AiFill {
@@ -334,3 +346,110 @@ pub async fn init(db: &Db, s: &mut GameSession) -> anyhow::Result<()> {
     mark(db, s).await?;
     Ok(())
 }
+
+// -------------------------------------------------------------------------
+// Tests — the momentum signal + selection logic, in isolation.
+// -------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn approx(a: f64, b: f64) {
+        let tol = 1e-9 + 1e-9 * a.abs().max(b.abs());
+        assert!(
+            (a - b).abs() <= tol,
+            "expected {b}, got {a} (diff {})",
+            (a - b).abs()
+        );
+    }
+
+    // ----- momentum_score ---------------------------------------------------
+
+    #[test]
+    fn momentum_needs_two_points() {
+        assert!(momentum_score(vec![(0, 100.0)], LOOKBACK).is_none());
+        assert!(momentum_score(vec![], LOOKBACK).is_none());
+    }
+
+    #[test]
+    fn momentum_uses_exact_lookback_point() {
+        // 6 days, lookback 5: latest day 5 price 150, base = day 0 price 100.
+        let pts = vec![
+            (0, 100.0),
+            (1, 105.0),
+            (2, 110.0),
+            (3, 120.0),
+            (4, 130.0),
+            (5, 150.0),
+        ];
+        let r = momentum_score(pts, 5).unwrap();
+        approx(r, 0.5); // (150-100)/100
+    }
+
+    #[test]
+    fn momentum_falls_back_to_earliest_when_history_short() {
+        // Only 3 points but lookback 5 → base is earliest (day 0 = 100).
+        let pts = vec![(0, 100.0), (1, 110.0), (2, 120.0)];
+        let r = momentum_score(pts, LOOKBACK).unwrap();
+        approx(r, 0.2); // (120-100)/100
+    }
+
+    #[test]
+    fn momentum_negative_move() {
+        let pts = vec![(0, 100.0), (1, 80.0)];
+        approx(momentum_score(pts, 5).unwrap(), -0.2);
+    }
+
+    #[test]
+    fn momentum_zero_base_is_none() {
+        let pts = vec![(0, 1e-12), (1, 50.0)];
+        assert!(momentum_score(pts, 5).is_none());
+    }
+
+    #[test]
+    fn momentum_sorts_unordered_input() {
+        // Out-of-order days should still resolve to base=day0, latest=day1.
+        let pts = vec![(1, 120.0), (0, 100.0)];
+        approx(momentum_score(pts, 5).unwrap(), 0.2);
+    }
+
+    // ----- select_wanted ----------------------------------------------------
+
+    fn s(id: &str, r: f64) -> (String, f64) {
+        (id.to_string(), r)
+    }
+
+    #[test]
+    fn select_orders_by_score_desc() {
+        let scores = vec![s("A", 0.05), s("B", 0.30), s("C", 0.10)];
+        let out = select_wanted(scores, 10);
+        let ids: Vec<&str> = out.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, vec!["B", "C", "A"]);
+    }
+
+    #[test]
+    fn select_caps_at_top_n() {
+        let scores = vec![s("A", 0.1), s("B", 0.2), s("C", 0.3)];
+        let out = select_wanted(scores, 2);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].0, "C");
+        assert_eq!(out[1].0, "B");
+    }
+
+    #[test]
+    fn select_filters_below_min_signal() {
+        // MIN_SIGNAL is 0.01; scores at/below it are dropped.
+        let scores = vec![s("A", 0.02), s("B", 0.01), s("C", 0.0), s("D", -0.5)];
+        let out = select_wanted(scores, 10);
+        let ids: Vec<&str> = out.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, vec!["A"]); // only strictly above 0.01
+    }
+
+    #[test]
+    fn select_empty_when_all_weak() {
+        let scores = vec![s("A", 0.001), s("B", -0.2)];
+        assert!(select_wanted(scores, 10).is_empty());
+    }
+}
+

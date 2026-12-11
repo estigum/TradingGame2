@@ -33,14 +33,6 @@ impl Db {
             .await?)
     }
 
-    pub async fn find_user_by_id(&self, id: ObjectId) -> Result<Option<User>> {
-        Ok(self
-            .db
-            .collection::<User>("users")
-            .find_one(doc! { "_id": id }, None)
-            .await?)
-    }
-
     /// Create a user with a hashed password placeholder if none exists.
     pub async fn ensure_user(
         &self,
@@ -214,21 +206,6 @@ impl Db {
             .find(doc! { "userId": user_id }, opts)
             .await?;
         Ok(cursor.try_collect().await?)
-    }
-
-    pub async fn active_session_for_user(
-        &self,
-        user_id: ObjectId,
-    ) -> Result<Option<GameSession>> {
-        use mongodb::options::FindOneOptions;
-        let opts = FindOneOptions::builder()
-            .sort(doc! { "createdAt": -1 })
-            .build();
-        Ok(self
-            .db
-            .collection::<GameSession>("game_sessions")
-            .find_one(doc! { "userId": user_id, "status": "active" }, opts)
-            .await?)
     }
 
     pub async fn update_session_day(&self, id: ObjectId, day: i64) -> Result<()> {
@@ -484,16 +461,17 @@ impl Db {
     }
 
     pub async fn pnl_for(&self, session_id: ObjectId) -> Result<Vec<PnlSnapshot>> {
-        use mongodb::options::FindOptions;
-        let opts = FindOptions::builder()
-            .sort(doc! { "gameDay": 1 })
-            .build();
         let cursor = self
             .db
             .collection::<PnlSnapshot>("pnl")
-            .find(doc! { "sessionId": session_id }, opts)
+            .find(doc! { "sessionId": session_id }, None)
             .await?;
-        Ok(cursor.try_collect().await?)
+        let mut snaps: Vec<PnlSnapshot> = cursor.try_collect().await?;
+        // Sort in Rust by numeric game day so mixed BSON int/double storage (or
+        // missing values) can never mis-order the curve. `last()` must be the
+        // final day for finalize/leaderboard to report the right equity.
+        snaps.sort_by_key(|p| p.game_day);
+        Ok(snaps)
     }
 
     // ----- ai_positions / ai_pnl (computer opponent) -----------------------
@@ -630,6 +608,44 @@ impl Db {
             .count_documents(doc! { "sessionId": session_id }, None)
             .await?;
         Ok(count > 0)
+    }
+
+    /// Insert or replace the leaderboard row for a session (keyed by
+    /// `sessionId`). Lets us repair/refresh an existing entry in place — e.g.
+    /// after recomputing a completed session's true final equity — instead of
+    /// creating duplicate rows.
+    pub async fn upsert_leaderboard_entry(&self, e: &LeaderboardEntry) -> Result<()> {
+        let session_id = match e.session_id {
+            Some(sid) => sid,
+            None => {
+                // No session id → nothing to key on; just insert.
+                self.insert_leaderboard_entry(e).await?;
+                return Ok(());
+            }
+        };
+        self.db
+            .collection::<LeaderboardEntry>("leaderboard")
+            .update_one(
+                doc! { "sessionId": session_id },
+                doc! {
+                    "$set": {
+                        "userId": e.user_id,
+                        "username": e.username.clone(),
+                        "sessionId": e.session_id,
+                        "startingCash": e.starting_cash,
+                        "finalBalance": e.final_balance,
+                        "pnl": e.pnl,
+                        "pnlPct": e.pnl_pct,
+                        "daysPlayed": e.days_played,
+                        "maxDrawdown": e.max_drawdown,
+                        "mode": e.mode.clone(),
+                        "completedAt": mongodb::bson::DateTime::from_chrono(e.completed_at),
+                    }
+                },
+                mongodb::options::UpdateOptions::builder().upsert(true).build(),
+            )
+            .await?;
+        Ok(())
     }
 
     /// Top entries ordered by total P&L (dollars) descending, then by return

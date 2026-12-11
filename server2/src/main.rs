@@ -60,6 +60,8 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/health", get(|| async { "ok" }))
         .route("/debug/data", get(debug::data))
+        .route("/debug/user", get(debug::user))
+        .route("/debug/recompute", get(debug::recompute))
         .route("/ws", get(ws::ws_handler))
         .fallback_service(ServeDir::new("static"))
         .layer(TraceLayer::new_for_http())

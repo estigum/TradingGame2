@@ -321,7 +321,7 @@ async fn handle_snapshot(
 
 async fn handle_history(
     state: &AppState,
-    conn: &Arc<Mutex<Conn>>,
+    _conn: &Arc<Mutex<Conn>>,
     payload: serde_json::Value,
 ) -> ServerMessage {
     let p: HistoryPayload = match serde_json::from_value(payload) {

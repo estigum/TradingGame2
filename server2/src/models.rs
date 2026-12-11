@@ -117,6 +117,10 @@ pub struct Company {
     pub market_cap: Option<f64>,
 }
 
+/// A sector document from the `sectors` collection. Modeled for schema
+/// completeness (and future sector-rotation logic); currently not read by the
+/// engine, hence the `allow(dead_code)`.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Sector {
     #[serde(rename = "_id", default)]
