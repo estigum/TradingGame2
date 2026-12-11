@@ -10,6 +10,7 @@ use anyhow::{anyhow, Result};
 use chrono::Utc;
 use mongodb::bson::oid::ObjectId;
 
+use crate::ai;
 use crate::db::Db;
 use crate::models::*;
 use crate::protocol::{
@@ -658,6 +659,14 @@ pub async fn advance_day(
 
     mark_book(db, &s).await?;
 
+    // Let the computer opponent trade on the new day, then record its equity.
+    if s.vs_computer {
+        if let Err(e) = ai::take_turn(db, &mut s).await {
+            // An AI error must never break the player's day.
+            tracing::warn!("AI turn failed for session {}: {e}", s.id.to_hex());
+        }
+    }
+
     let completed = next_day >= planned_end;
     let mut result = None;
     if completed {
@@ -798,6 +807,22 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
     let max_drawdown = max_drawdown(&points);
     let days_played = s.current_day - s.start_day + 1;
 
+    // Head-to-head standing against the computer opponent (if any).
+    let (opponent, player_won) = if s.vs_computer {
+        match ai::state(db, s).await {
+            Ok(opp) => {
+                let won = pnl > opp.pnl;
+                (Some(opp), Some(won))
+            }
+            Err(e) => {
+                tracing::warn!("could not read AI state at finalize: {e}");
+                (None, None)
+            }
+        }
+    } else {
+        (None, None)
+    };
+
     let result = GameResult {
         id: None,
         user_id: s.user_id,
@@ -822,6 +847,8 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
             pnl_pct,
             days_played,
             max_drawdown,
+            opponent,
+            player_won,
         });
     }
     let entry = LeaderboardEntry {
@@ -852,6 +879,8 @@ pub async fn finalize_result(db: &Db, s: &GameSession) -> Result<SessionResultDa
         pnl_pct,
         days_played,
         max_drawdown,
+        opponent,
+        player_won,
     })
 }
 

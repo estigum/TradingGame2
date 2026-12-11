@@ -177,6 +177,7 @@ async fn handle_start_session(
         start_day: None,
         mode: None,
         auto_advance_secs: None,
+        vs_computer: None,
     });
 
     let last_day = match state.db.last_available_day().await {
@@ -219,7 +220,8 @@ async fn handle_start_session(
     };
 
     let now = chrono::Utc::now();
-    let session = GameSession {
+    let vs_computer = p.vs_computer.unwrap_or(false);
+    let mut session = GameSession {
         id: ObjectId::new(),
         user_id,
         username,
@@ -235,9 +237,18 @@ async fn handle_start_session(
         last_advance_at: Some(now),
         created_at: now,
         ended_at: None,
+        vs_computer,
+        ai_cash: if vs_computer { cash } else { 0.0 },
+        ai_starting_cash: if vs_computer { cash } else { 0.0 },
     };
     if let Err(e) = state.db.insert_session(&session).await {
         return ServerMessage::Error { message: e.to_string() };
+    }
+    // Seed the computer opponent's ledger for this session.
+    if vs_computer {
+        if let Err(e) = crate::ai::init(&state.db, &mut session).await {
+            tracing::warn!("failed to init AI for session {}: {e}", session.id.to_hex());
+        }
     }
     {
         let mut c = conn.lock().await;
@@ -249,6 +260,7 @@ async fn handle_start_session(
             session: ss,
             market,
             portfolio: pf,
+            opponent: opponent_state(&state.db, &session).await,
         },
         Err(e) => ServerMessage::Error { message: e.to_string() },
     }
@@ -281,6 +293,7 @@ async fn handle_load_session(
             session: ss,
             market,
             portfolio: pf,
+            opponent: opponent_state(&state.db, &session).await,
         },
         Err(e) => ServerMessage::Error { message: e.to_string() },
     }
@@ -300,6 +313,7 @@ async fn handle_snapshot(
             session: ss,
             market,
             portfolio: pf,
+            opponent: opponent_state(&state.db, &session).await,
         },
         Err(e) => ServerMessage::Error { message: e.to_string() },
     }
@@ -425,6 +439,7 @@ async fn handle_place_order(
         session: ss,
         portfolio: pf,
         market,
+        opponent: opponent_state(&state.db, &session).await,
     }
 }
 
@@ -509,6 +524,7 @@ async fn handle_advance(
                 session: ss,
                 market,
                 portfolio: pf,
+                opponent: opponent_state(&state.db, &new_session).await,
                 completed: result.is_some(),
                 result,
                 liquidation,
@@ -558,6 +574,7 @@ async fn handle_set_auto_pause(
             session: ss,
             market,
             portfolio: pf,
+            opponent: opponent_state(&state.db, &session).await,
         },
         Err(e) => ServerMessage::Error { message: e.to_string() },
     }
@@ -670,6 +687,22 @@ async fn build_snapshot(
     let market = engine::market_rows(db, session).await?;
     let pf = engine::portfolio_state(db, session).await?;
     Ok((ss, market, pf))
+}
+
+/// Build the opponent display state for a session, or None if there is no
+/// computer opponent. Errors are swallowed (logged) so the opponent never
+/// breaks a snapshot reply.
+async fn opponent_state(db: &Db, session: &GameSession) -> Option<OpponentState> {
+    if !session.vs_computer {
+        return None;
+    }
+    match crate::ai::state(db, session).await {
+        Ok(o) => Some(o),
+        Err(e) => {
+            tracing::warn!("could not build opponent state: {e}");
+            None
+        }
+    }
 }
 
 async fn build_orders_and_trades(

@@ -10,6 +10,7 @@ const state = {
   session: null,          // SessionState
   market: [],             // MarketRow[]
   portfolio: null,        // PortfolioState
+  opponent: null,         // OpponentState (computer player) or null
   selected: null,         // instrument_id
   history: [],            // HistoryBar[] for selected
   side: "buy",
@@ -100,7 +101,7 @@ function handleMessage(msg) {
       break;
 
     case "OrderResult":
-      applySnapshot({ session: d.session, market: d.market, portfolio: d.portfolio });
+      applySnapshot({ session: d.session, market: d.market, portfolio: d.portfolio, opponent: d.opponent });
       showOrderFeedback(d.status, d.message);
       send("orders_and_trades");
       break;
@@ -110,7 +111,7 @@ function handleMessage(msg) {
       break;
 
     case "DayAdvanced":
-      applySnapshot({ session: d.session, market: d.market, portfolio: d.portfolio });
+      applySnapshot({ session: d.session, market: d.market, portfolio: d.portfolio, opponent: d.opponent });
       send("orders_and_trades");
       if (state.selected) requestHistory(state.selected);
       if (d.liquidation) showLiquidation(d.liquidation);
@@ -130,6 +131,7 @@ function handleMessage(msg) {
       state.session = null;
       state.market = [];
       state.portfolio = null;
+      state.opponent = null;
       state.selected = null;
       state.history = [];
       $("result-modal").classList.add("hidden");
@@ -170,7 +172,9 @@ function applySnapshot(d) {
   state.session = d.session;
   state.market = d.market || [];
   state.portfolio = d.portfolio;
+  state.opponent = d.opponent || null;
   renderHeader();
+  renderOpponent();
   renderMargin();
   renderMarket();
   renderAdvance();
@@ -220,6 +224,9 @@ function startSessionFromModal() {
     const secs = Math.max(5, Math.round(Number($("auto-interval").value) || 120));
     payload.auto_advance_secs = secs;
   }
+  // The "play against computer" checkbox applies to any mode.
+  payload.vs_computer = !!($("vs-computer") && $("vs-computer").checked);
+  state.lastStartPayload = payload;
   closeNewSessionModal();
   send("start_session", payload);
 }
@@ -307,6 +314,36 @@ function renderMargin() {
       `Short exposure ${fmtMoney(short)} · maintenance requirement ${fmtMoney(req)} · ` +
       `equity ${fmtMoney(equity)} · <b>headroom ${fmtMoney(headroom)}</b> above the call ` +
       `(a margin call triggers if equity falls ${fmtMoney(headroom)}).`;
+  }
+}
+
+function renderOpponent() {
+  const strip = $("opponent-strip");
+  if (!strip) return;
+  const o = state.opponent;
+  if (!o) {
+    strip.classList.add("hidden");
+    return;
+  }
+  strip.classList.remove("hidden");
+  $("opp-name").textContent = o.name || "Momentum Bot";
+  $("opp-equity").textContent = fmtMoney(o.equity);
+  const pnlEl = $("opp-pnl");
+  pnlEl.textContent = `${fmtMoney(o.pnl)} (${fmtPct(o.pnl_pct)})`;
+  pnlEl.className = "om-value " + cls(o.pnl);
+  $("opp-positions").textContent = o.open_positions;
+
+  // Head-to-head on return %, since both start with the same cash.
+  const hs = $("opp-headsup");
+  if (state.portfolio) {
+    const diff = (state.portfolio.pnl_pct || 0) - (o.pnl_pct || 0);
+    const ahead = diff >= 0;
+    hs.textContent = ahead
+      ? `You lead ${fmtPct(Math.abs(diff))}`
+      : `Bot leads ${fmtPct(Math.abs(diff))}`;
+    hs.className = "om-value " + (ahead ? "up" : "down");
+  } else {
+    hs.textContent = "—";
   }
 }
 
@@ -735,14 +772,42 @@ function showLiquidation(lq) {
 
 function showResult(r) {
   $("result-modal").classList.remove("hidden");
-  $("result-title").textContent = r.pnl >= 0 ? "Session Complete — Profit!" : "Session Complete";
+  const beatBot = r.opponent && r.player_won;
+  $("result-title").textContent = r.opponent
+    ? (beatBot ? "Session Complete — You Beat the Bot!" : "Session Complete — Bot Wins")
+    : (r.pnl >= 0 ? "Session Complete — Profit!" : "Session Complete");
   const pnlCls = cls(r.pnl);
-  $("result-body").innerHTML = `
+  let html = `
     <div class="result-row"><span class="rr-label">Starting Cash</span><span>${fmtMoney(r.starting_cash)}</span></div>
     <div class="result-row"><span class="rr-label">Final Equity</span><span>${fmtMoney(r.final_equity)}</span></div>
     <div class="result-row big"><span class="rr-label">Total P&L</span><span class="${pnlCls}">${fmtMoney(r.pnl)} (${fmtPct(r.pnl_pct)})</span></div>
     <div class="result-row"><span class="rr-label">Max Drawdown</span><span>${fmtPct(-Math.abs(r.max_drawdown))}</span></div>
     <div class="result-row"><span class="rr-label">Days Played</span><span>${r.days_played}</span></div>`;
+
+  if (r.opponent) {
+    const o = r.opponent;
+    const oCls = cls(o.pnl);
+    const youCls = beatBot ? "up" : "down";
+    html += `
+      <div class="vs-block">
+        <div class="vs-title">You vs ${o.name || "Momentum Bot"}</div>
+        <div class="vs-grid">
+          <div class="vs-col ${youCls}">
+            <div class="vs-who">You</div>
+            <div class="vs-pnl">${fmtMoney(r.pnl)}</div>
+            <div class="vs-pct">${fmtPct(r.pnl_pct)}</div>
+          </div>
+          <div class="vs-mid">${beatBot ? "🏆" : "🤖"}</div>
+          <div class="vs-col ${oCls}">
+            <div class="vs-who">${o.name || "Bot"}</div>
+            <div class="vs-pnl">${fmtMoney(o.pnl)}</div>
+            <div class="vs-pct">${fmtPct(o.pnl_pct)}</div>
+          </div>
+        </div>
+        <div class="vs-verdict ${youCls}">${beatBot ? "You out-traded the computer." : "The computer out-traded you."}</div>
+      </div>`;
+  }
+  $("result-body").innerHTML = html;
 }
 
 /* ---------------- Charts ---------------- */
@@ -953,7 +1018,8 @@ function init() {
   $("btn-reset").addEventListener("click", resetUser);
   $("btn-play-again").addEventListener("click", () => {
     $("result-modal").classList.add("hidden");
-    send("start_session", {});
+    // Replay with the same settings (mode / interval / vs-computer) as last time.
+    send("start_session", state.lastStartPayload || {});
   });
   $("btn-close-result").addEventListener("click", () =>
     $("result-modal").classList.add("hidden"));

@@ -43,6 +43,9 @@ pub struct StartSessionPayload {
     /// Seconds between auto-advances when mode == "auto".
     #[serde(default)]
     pub auto_advance_secs: Option<i64>,
+    /// When true, spawn a computer opponent that trades alongside the player.
+    #[serde(default)]
+    pub vs_computer: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -152,6 +155,21 @@ pub struct PortfolioState {
     pub margin_call: bool,
 }
 
+/// A lightweight view of the computer opponent's account, for the "vs
+/// computer" header strip and end-of-game comparison.
+#[derive(Debug, Clone, Serialize)]
+pub struct OpponentState {
+    pub name: String,
+    pub starting_cash: f64,
+    pub cash: f64,
+    pub position_value: f64,
+    pub equity: f64,
+    pub pnl: f64,
+    pub pnl_pct: f64,
+    /// Number of open positions the AI currently holds.
+    pub open_positions: i64,
+}
+
 /// All responses the server can send.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", content = "data")]
@@ -170,12 +188,16 @@ pub enum ServerMessage {
         session: SessionState,
         market: Vec<MarketRow>,
         portfolio: PortfolioState,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        opponent: Option<OpponentState>,
     },
     /// Full snapshot: session + visible market + portfolio. Sent on open / day change.
     Snapshot {
         session: SessionState,
         market: Vec<MarketRow>,
         portfolio: PortfolioState,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        opponent: Option<OpponentState>,
     },
     /// Visible price history for one instrument (only up to current day).
     History {
@@ -192,6 +214,8 @@ pub enum ServerMessage {
         session: SessionState,
         portfolio: PortfolioState,
         market: Vec<MarketRow>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        opponent: Option<OpponentState>,
     },
     /// Open orders + filled trades for the session.
     OrdersAndTrades {
@@ -203,6 +227,8 @@ pub enum ServerMessage {
         session: SessionState,
         market: Vec<MarketRow>,
         portfolio: PortfolioState,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        opponent: Option<OpponentState>,
         completed: bool,
         result: Option<SessionResultData>,
         /// If a margin call forced liquidation this day, details of what was
@@ -238,6 +264,13 @@ pub struct SessionResultData {
     pub pnl_pct: f64,
     pub days_played: i64,
     pub max_drawdown: f64,
+    /// When the player faced a computer opponent, its final standing so the
+    /// end-of-game modal can show the head-to-head outcome.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opponent: Option<OpponentState>,
+    /// True when the player beat the opponent on P&L (only when opponent Some).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub player_won: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]

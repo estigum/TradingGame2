@@ -496,8 +496,113 @@ impl Db {
         Ok(cursor.try_collect().await?)
     }
 
-    // ----- game_results ----------------------------------------------------
+    // ----- ai_positions / ai_pnl (computer opponent) -----------------------
 
+    /// The AI opponent's positions for a session.
+    pub async fn ai_positions_for(&self, session_id: ObjectId) -> Result<Vec<AiPosition>> {
+        let cursor = self
+            .db
+            .collection::<AiPosition>("ai_positions")
+            .find(doc! { "sessionId": session_id }, None)
+            .await?;
+        Ok(cursor.try_collect().await?)
+    }
+
+    pub async fn get_ai_position(
+        &self,
+        session_id: ObjectId,
+        instrument_id: &str,
+    ) -> Result<Option<AiPosition>> {
+        Ok(self
+            .db
+            .collection::<AiPosition>("ai_positions")
+            .find_one(
+                doc! { "sessionId": session_id, "instrumentId": instrument_id },
+                None,
+            )
+            .await?)
+    }
+
+    pub async fn upsert_ai_position(
+        &self,
+        session_id: ObjectId,
+        instrument_id: &str,
+        quantity: f64,
+        avg_cost: f64,
+    ) -> Result<()> {
+        if quantity.abs() < 1e-9 {
+            self.db
+                .collection::<AiPosition>("ai_positions")
+                .delete_one(
+                    doc! { "sessionId": session_id, "instrumentId": instrument_id },
+                    None,
+                )
+                .await?;
+            return Ok(());
+        }
+        self.db
+            .collection::<AiPosition>("ai_positions")
+            .update_one(
+                doc! { "sessionId": session_id, "instrumentId": instrument_id },
+                doc! {
+                    "$set": {
+                        "quantity": quantity,
+                        "avgCost": avg_cost,
+                        "updatedAt": mongodb::bson::DateTime::now(),
+                    }
+                },
+                mongodb::options::UpdateOptions::builder().upsert(true).build(),
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// Persist the AI's cash onto the session doc (parallel ledger).
+    pub async fn set_ai_cash(&self, id: ObjectId, ai_cash: f64) -> Result<()> {
+        self.db
+            .collection::<GameSession>("game_sessions")
+            .update_one(doc! { "_id": id }, doc! { "$set": { "aiCash": ai_cash } }, None)
+            .await?;
+        Ok(())
+    }
+
+    /// Upsert one day of the AI equity curve.
+    pub async fn upsert_ai_pnl(&self, snap: &AiPnlSnapshot) -> Result<()> {
+        self.db
+            .collection::<AiPnlSnapshot>("ai_pnl")
+            .update_one(
+                doc! { "sessionId": snap.session_id, "gameDay": snap.game_day },
+                doc! {
+                    "$set": {
+                        "equity": snap.equity,
+                        "pnl": snap.pnl,
+                        "createdAt": mongodb::bson::DateTime::now(),
+                    }
+                },
+                mongodb::options::UpdateOptions::builder().upsert(true).build(),
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// Delete a session's AI positions + equity curve (used by Start Over).
+    pub async fn delete_ai_data(&self, session_ids: &[ObjectId]) -> Result<()> {
+        if session_ids.is_empty() {
+            return Ok(());
+        }
+        let filter = doc! { "sessionId": { "$in": session_ids.to_vec() } };
+        self.db
+            .collection::<AiPosition>("ai_positions")
+            .delete_many(filter.clone(), None)
+            .await?;
+        self.db
+            .collection::<AiPnlSnapshot>("ai_pnl")
+            .delete_many(filter, None)
+            .await?;
+        Ok(())
+    }
+
+    // ----- game_results ----------------------------------------------------
     pub async fn insert_result(&self, r: &GameResult) -> Result<()> {
         self.db
             .collection::<GameResult>("game_results")
@@ -579,8 +684,9 @@ impl Db {
                 .collection::<PnlSnapshot>("pnl")
                 .delete_many(id_filter, None)
                 .await?;
+            // Also clear any computer-opponent ledgers tied to these sessions.
+            self.delete_ai_data(&session_ids).await?;
         }
-
         // 3. Delete the sessions and the results.
         self.db
             .collection::<GameSession>("game_sessions")

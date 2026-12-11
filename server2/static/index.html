@@ -70,6 +70,32 @@
       <span id="margin-banner-text">Margin call</span>
     </div>
 
+    <!-- Computer opponent strip (only shown when playing vs computer) -->
+    <div id="opponent-strip" class="opponent-strip hidden">
+      <div class="opp-left">
+        <span class="opp-badge">🤖</span>
+        <span class="opp-name" id="opp-name">Momentum Bot</span>
+      </div>
+      <div class="opp-metrics">
+        <div class="opp-metric">
+          <span class="om-label">Equity</span>
+          <span class="om-value" id="opp-equity">—</span>
+        </div>
+        <div class="opp-metric">
+          <span class="om-label">P&L</span>
+          <span class="om-value" id="opp-pnl">—</span>
+        </div>
+        <div class="opp-metric">
+          <span class="om-label">Positions</span>
+          <span class="om-value" id="opp-positions">—</span>
+        </div>
+        <div class="opp-metric">
+          <span class="om-label">You vs Bot</span>
+          <span class="om-value" id="opp-headsup">—</span>
+        </div>
+      </div>
+    </div>
+
     <main class="layout">
       <!-- Left: market table -->
       <section class="panel market-panel">
@@ -211,6 +237,13 @@
         <label class="field-label">Auto-advance interval (seconds)</label>
         <input id="auto-interval" type="number" min="5" step="5" value="120" />
         <div class="hint">The server advances one trading day every this many seconds.</div>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-field" for="vs-computer">
+          <input id="vs-computer" type="checkbox" />
+          <span>Play against the computer</span>
+        </label>
+        <div class="hint">A momentum-trading bot plays the same market. See how you stack up.</div>
       </div>
       <div class="modal-actions">
         <button id="btn-start-session" class="btn-primary">Start Session</button>

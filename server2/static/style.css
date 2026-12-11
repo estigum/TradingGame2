@@ -1113,3 +1113,154 @@ input:focus {
 ::-webkit-scrollbar-thumb:hover {
   background: #33333f;
 }
+
+/* ============================================================
+   COMPUTER OPPONENT
+   ============================================================ */
+.opponent-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 9px 22px;
+  background: linear-gradient(90deg, rgba(124, 92, 255, 0.14), rgba(34, 211, 238, 0.06));
+  border-bottom: 1px solid rgba(124, 92, 255, 0.35);
+  flex-shrink: 0;
+}
+
+.opp-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.opp-badge {
+  font-size: 17px;
+  filter: drop-shadow(0 0 8px rgba(124, 92, 255, 0.8));
+}
+
+.opp-name {
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--accent-2);
+}
+
+.opp-metrics {
+  display: flex;
+  gap: 26px;
+}
+
+.opp-metric {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.om-label {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-mute);
+  margin-bottom: 2px;
+}
+
+.om-value {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* checkbox field in the new-session modal */
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.checkbox-field input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* You vs Bot block in the result modal */
+.vs-block {
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.vs-title {
+  text-align: center;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+  margin-bottom: 14px;
+}
+
+.vs-grid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.vs-col {
+  flex: 1;
+  text-align: center;
+  padding: 12px 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
+
+.vs-col.up {
+  border-color: var(--green);
+  box-shadow: 0 0 18px rgba(0, 229, 138, 0.2);
+}
+
+.vs-col.down {
+  border-color: var(--red);
+  box-shadow: 0 0 18px rgba(255, 77, 109, 0.18);
+}
+
+.vs-who {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-mute);
+  margin-bottom: 6px;
+}
+
+.vs-pnl {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.vs-pct {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.vs-mid {
+  font-size: 26px;
+  flex-shrink: 0;
+}
+
+.vs-verdict {
+  text-align: center;
+  margin-top: 14px;
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+}

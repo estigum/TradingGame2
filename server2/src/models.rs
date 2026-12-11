@@ -206,10 +206,59 @@ pub struct GameSession {
     pub created_at: DateTime<Utc>,
     #[serde(rename = "endedAt", default, deserialize_with = "de_datetime_opt")]
     pub ended_at: Option<DateTime<Utc>>,
+    /// When true, a computer opponent ("AI") trades alongside the player in
+    /// this session. The AI keeps its own cash/positions in the `ai_positions`
+    /// and `ai_pnl` collections, both keyed by this session id.
+    #[serde(rename = "vsComputer", default)]
+    pub vs_computer: bool,
+    /// The AI opponent's cash balance (parallel ledger, only meaningful when
+    /// `vs_computer` is true).
+    #[serde(rename = "aiCash", default)]
+    pub ai_cash: f64,
+    /// The AI opponent's starting cash (for computing its P&L / return).
+    #[serde(rename = "aiStartingCash", default)]
+    pub ai_starting_cash: f64,
 }
 
 fn default_mode() -> String {
     "manual".to_string()
+}
+
+// ---------------------------------------------------------------------------
+// ai_positions — the computer opponent's holdings (one doc per session+symbol)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AiPosition {
+    #[serde(rename = "_id", default)]
+    pub id: Option<ObjectId>,
+    #[serde(rename = "sessionId")]
+    pub session_id: ObjectId,
+    #[serde(rename = "instrumentId")]
+    pub instrument_id: String,
+    pub quantity: f64,
+    #[serde(rename = "avgCost")]
+    pub avg_cost: f64,
+    #[serde(rename = "updatedAt", deserialize_with = "de_datetime")]
+    pub updated_at: DateTime<Utc>,
+}
+
+// ---------------------------------------------------------------------------
+// ai_pnl — the computer opponent's per-day equity curve
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AiPnlSnapshot {
+    #[serde(rename = "_id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<ObjectId>,
+    #[serde(rename = "sessionId")]
+    pub session_id: ObjectId,
+    #[serde(rename = "gameDay")]
+    pub game_day: i64,
+    pub equity: f64,
+    pub pnl: f64,
+    #[serde(rename = "createdAt", deserialize_with = "de_datetime")]
+    pub created_at: DateTime<Utc>,
 }
 
 // ---------------------------------------------------------------------------

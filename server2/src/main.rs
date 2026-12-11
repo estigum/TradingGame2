@@ -9,6 +9,7 @@ mod engine;
 mod models;
 mod protocol;
 mod ws;
+mod ai;
 
 use std::sync::Arc;
 
